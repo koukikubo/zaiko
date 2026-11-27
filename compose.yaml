@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: backend_development
+      POSTGRES_USER: ${DB_USERNAME:-zaiko}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORDを.envに設定してください}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    command: sh -c "bin/rails db:prepare && bin/rails server -b 0.0.0.0"
+    volumes:
+      - ./backend:/app
+    ports:
+      - "3000:3000"
+    environment:
+      RAILS_ENV: development
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME:-zaiko}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORDを.envに設定してください}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
