@@ -44,8 +44,8 @@
 - Docker Compose
 
 ### Frontend（後日開発）
-- React Native
-- Expo
+- Webアプリ（PC中心・レスポンシブ）
+- React
 - TypeScript
 
 ## 開発ルール
