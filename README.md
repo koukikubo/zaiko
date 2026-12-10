@@ -29,7 +29,7 @@
 - ポジション別に担当責任を持つ
 - 発注案は承認後に発注する
 - 在庫・発注・納品・承認の履歴を保持する
-- Coletteとは独立したシステムとする
+- Coletteとは独立して動き、APIで連携する（予約・日計を受け取る）
 
 ## 技術構成
 
@@ -45,8 +45,8 @@
 
 ### Frontend（後日開発）
 - Webアプリ（PC中心・レスポンシブ）
-- React
-- TypeScript
+- Next.js / React / TypeScript
+- Tailwind CSS / shadcn/ui（Colette と同じ構成）
 
 ## 開発ルール
 
