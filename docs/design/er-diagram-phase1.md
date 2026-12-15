@@ -2,6 +2,7 @@
 
 - バージョン：0.2（2026-12-15 仕分完了の流れ・店舗の設定を反映）
 - 位置づけ：最初に実装する範囲のER図。完成形は [ER図（全体）](./er-diagram.md) を参照
+- 列・型・制約の正本：[テーブル定義書（第1段）](./tables-phase1.md)。実装の道筋：[第1段 実装ガイド](./implementation-guide-phase1.md)
 - 方針：「正のデータ」（起きた事実。失ったら取り戻せない）だけを持つ。「派生データ」（正のデータから計算し直せるもの）は第1段では表にしない
 - 対応する決定記録：0004（ログイン・権限）、0005（マスタで設定）、0006（夜に発注・朝は仕分完了）、0007（生もの）
 
@@ -86,7 +87,7 @@ erDiagram
         string name
         string time_zone "Asia/Tokyo"
         time business_day_start "営業日の区切り（初期値 04:00）"
-        int closed_weekdays "お店の定休日（曜日のビット。初期値 日曜）"
+        int_array closed_wdays "お店の定休日（曜日の番号の配列。初期値 {0}＝日曜）"
         boolean decimal_enabled "数量の小数を使うか"
         int decimal_places "既定の小数の桁（単位区分ごとに上書きできる）"
     }
