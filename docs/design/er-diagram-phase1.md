@@ -1,11 +1,11 @@
 # ZAIKO ER図（第1段：正のデータのみ）
 
-- バージョン：0.1
+- バージョン：0.2（2026-12-15 仕分完了の流れ・店舗の設定を反映）
 - 位置づけ：最初に実装する範囲のER図。完成形は [ER図（全体）](./er-diagram.md) を参照
 - 方針：「正のデータ」（起きた事実。失ったら取り戻せない）だけを持つ。「派生データ」（正のデータから計算し直せるもの）は第1段では表にしない
-- 対応する決定記録：0004（ログイン・権限）、0005（マスタで設定）、0006（夜に発注・朝は届いた）、0007（生もの）
+- 対応する決定記録：0004（ログイン・権限）、0005（マスタで設定）、0006（夜に発注・朝は仕分完了）、0007（生もの）
 
-## 1. 第1段の17テーブル
+## 1. 第1段の18テーブル
 
 | 区分 | テーブル | 役割 |
 |---|---|---|
@@ -22,9 +22,10 @@
 | 日々の流れ | `inventory_counts` | 夜の在庫チェック（保管場所ごと） |
 | | `inventory_count_lines` | その明細（残り） |
 | | `purchase_orders` | 発注書（仕入先ごと） |
-| | `purchase_order_lines` | 発注明細 |
-| | `receipts` | 検品（「届いた」） |
-| | `receipt_lines` | 検品の明細 |
+| | `purchase_order_lines` | 発注明細（商品ごとの合計） |
+| | `purchase_order_allocations` | 振り分け予定（発注明細を保管場所ごとに分けた数量） |
+| | `receipts` | 検品・仕分け（「仕分完了」） |
+| | `receipt_lines` | 検品の明細（保管場所ごとに届いた数） |
 | 在庫 | `inventory_ledger_entries` | 受払台帳。在庫の増減はすべてここに記録する |
 
 ## 2. 全体のつながり
@@ -47,9 +48,12 @@ erDiagram
     suppliers ||--o{ purchase_orders : "発注先"
     purchase_orders ||--o{ purchase_order_lines : "明細"
     supplier_items ||--o{ purchase_order_lines : "発注した商品"
-    purchase_orders ||--o| receipts : "検品"
+    purchase_order_lines ||--o{ purchase_order_allocations : "振り分け予定"
+    stock_location_items ||--o{ purchase_order_allocations : "入れる先"
+    purchase_orders ||--o| receipts : "検品・仕分け"
     receipts ||--o{ receipt_lines : "明細"
-    receipt_lines ||--o{ inventory_ledger_entries : "仕入・振り分け"
+    purchase_order_allocations ||--o| receipt_lines : "予定に対して届いた数"
+    receipt_lines ||--o{ inventory_ledger_entries : "仕入"
     inventory_count_lines ||--o{ inventory_ledger_entries : "使用・差異"
     items ||--o{ inventory_ledger_entries : "商品"
     stock_locations ||--o{ inventory_ledger_entries : "場所"
@@ -81,6 +85,10 @@ erDiagram
         bigint id PK
         string name
         string time_zone "Asia/Tokyo"
+        time business_day_start "営業日の区切り（初期値 04:00）"
+        int closed_weekdays "定休日（曜日のビット。初期値 日曜）"
+        boolean decimal_enabled "数量の小数を使うか"
+        int decimal_places "小数第何位まで（入力・表示用）"
     }
     staffs {
         bigint id PK
@@ -95,7 +103,7 @@ erDiagram
     code_types {
         bigint id PK
         bigint store_id FK
-        string code UK "store_id と組で一意（UNIT など）"
+        string code UK "store_id と組で一意（UNIT など。Q-29 確認後に形式を決める）"
         string name "単位区分 など"
         boolean system_reserved
     }
@@ -103,7 +111,7 @@ erDiagram
         bigint id PK
         bigint code_type_id FK
         bigint parent_id FK "孫のときだけ"
-        string code UK "code_type_id と組で一意（MAI など）"
+        string code UK "code_type_id と組で一意。数字5桁（00001 など）"
         string name "枚 など"
         int sort_order
         boolean system_reserved
@@ -186,12 +194,16 @@ erDiagram
     staffs ||--o{ purchase_orders : "発行した人"
     purchase_orders ||--o{ purchase_order_lines : "明細"
     supplier_items ||--o{ purchase_order_lines : "発注した商品"
-    purchase_orders ||--o| receipts : "検品"
+    purchase_order_lines ||--o{ purchase_order_allocations : "振り分け予定"
+    stock_location_items ||--o{ purchase_order_allocations : "入れる先"
+    purchase_orders ||--o| receipts : "検品・仕分け"
     suppliers ||--o{ receipts : "納品元"
-    staffs ||--o{ receipts : "届いたを押した人"
+    staffs ||--o{ receipts : "仕分完了を押した人"
     receipts ||--o{ receipt_lines : "明細"
-    purchase_order_lines |o--o{ receipt_lines : "発注の明細"
+    purchase_order_allocations |o--o| receipt_lines : "予定（発注外なら空）"
+    stock_locations ||--o{ receipt_lines : "入れた場所"
     supplier_items ||--o{ receipt_lines : "届いた商品"
+    code_values |o--o{ receipt_lines : "検品の差異区分"
 
     inventory_counts {
         bigint id PK
@@ -229,23 +241,34 @@ erDiagram
         decimal units_per_purchase_snapshot "発注時点の入数"
         decimal unit_price_snapshot "発注時点の単価"
     }
+    purchase_order_allocations {
+        bigint id PK
+        bigint purchase_order_line_id FK
+        bigint stock_location_item_id FK "purchase_order_line_id と組で一意"
+        decimal planned_quantity "在庫単位"
+        boolean from_unchecked "数えなかった場所（いつもの量）"
+    }
     receipts {
         bigint id PK
         bigint store_id FK
         bigint purchase_order_id FK "一意。発注外なら空"
         bigint supplier_id FK
         date business_date
-        string idempotency_key UK "届いたの二度押し防止"
-        bigint recorded_by_staff_id FK
-        datetime received_at
+        string status "sorting か completed"
+        string idempotency_key UK "仕分完了の二度押し防止"
+        bigint completed_by_staff_id FK
+        datetime completed_at
     }
     receipt_lines {
         bigint id PK
         bigint receipt_id FK
-        bigint purchase_order_line_id FK "発注外なら空"
+        bigint purchase_order_allocation_id FK "一意。発注外なら空"
+        bigint stock_location_id FK "入れた保管場所"
         bigint supplier_item_id FK
-        decimal received_quantity "仕入単位"
-        decimal unit_price "この納品の単価"
+        decimal planned_quantity "予定（在庫単位）"
+        decimal received_quantity "実際に入れた数（在庫単位）"
+        bigint diff_code_id FK "不足・返品・品違い・変更（差があるときだけ）"
+        decimal unit_price "金額に使う単価（マスタ優先）"
     }
 ```
 
@@ -268,7 +291,7 @@ erDiagram
         date business_date "業務上の日付"
         bigint item_id FK
         bigint stock_location_id FK
-        string entry_type "receive・allocate_out・allocate_in・nightly_count・loss・transfer_out・transfer_in・adjust・reversal"
+        string entry_type "receive・return・nightly_count・loss・transfer_out・transfer_in・adjust・reversal"
         decimal quantity "在庫単位。入はプラス、出はマイナス。0は不可"
         decimal unit_cost "記録時点の単価（在庫単位あたり）"
         boolean estimated "推定（生ものの使用量の割り当て）"
@@ -282,13 +305,30 @@ erDiagram
     }
 ```
 
+### 仕分け画面の流れ
+
+```
+発注を保存（夜）
+  purchase_order_lines（商品ごとの合計） → purchase_order_allocations（保管場所ごとの予定）
+仕分け画面を開く（朝）
+  receipts を sorting で作り、予定ごとに receipt_lines を下書きする（received = planned）
+  不足・返品などの行だけ received_quantity と diff_code_id を直す
+    不足はまず本在庫の行から減らす。本在庫に置かない商品は、入れる順の後ろの場所から減らす
+「仕分完了」
+  receipts を completed にし、received_quantity が 0 でない行ごとに台帳へ receive を1行ずつ記録する
+```
+
+- その日の業務日付に `sorting` のままの検品が残っていると、夜の在庫チェックは始められない（アプリで止め、強めのお知らせを出す）。
+- 「仕分完了」は1つのトランザクションで行う。`idempotency_key` と状態の確認で、二度押ししても1回分しか記録しない。
+
 ### 1つの表で、全部の動きを表す
 
 ロス・移動・訂正は、第1段では別の表を作らず、台帳の種類（`entry_type`）で表す。
 
 | 操作 | 台帳に書く行 | `operation_id` |
 |---|---|---|
-| 届いた | 本在庫へ `receive`（＋）、続けて本在庫から `allocate_out`（−）と各場所へ `allocate_in`（＋） | 1回の「届いた」で共通 |
+| 仕分完了 | 各保管場所へ直接 `receive`（＋）。本在庫を経由させない | 1回の「仕分完了」で共通 |
+| 後日の返品 | `return`（−）＋ 差異区分 | 1件ごと |
 | 夜の在庫チェック | 帳簿と残りの差を `nightly_count` として記録（場所によってはプラスもある。下の「夜の在庫チェックの差」を参照） | 1回の確認で共通 |
 | ロス | `loss`（−）＋ ロス理由 | 1件ごと |
 | 移動 | 移動元 `transfer_out`（−）と移動先 `transfer_in`（＋） | 2行で共通 |
@@ -299,7 +339,7 @@ erDiagram
 昼間の補充は記録しない。夜の残りが、その日の最後の結果として正しいからである。
 
 ```
-ある場所の差 ＝ 夜の残り − 帳簿（前の夜の残り ＋ 届いた・振り分け・ロス・移動）
+ある場所の差 ＝ 夜の残り − 帳簿（前の夜の残り ＋ 仕分完了で入った分・ロス・移動）
             ＝ −（その場所で使った量）＋（昼間に補充で入ってきた量）− （補充で出ていった量）
 ```
 
@@ -327,7 +367,8 @@ erDiagram
 | 守ること | 制約 |
 |---|---|
 | 別の店舗のデータを指さない | 子の表にも `store_id` を持ち、`(store_id, id)` の複合外部キーで親と店舗の一致を保証する |
-| 「届いた」の二度押し | `receipts.idempotency_key` 一意、`receipts.purchase_order_id` 一意（空を除く） |
+| 「仕分完了」の二度押し | `receipts.idempotency_key` 一意、`receipts.purchase_order_id` 一意（空を除く）、`receipt_lines.purchase_order_allocation_id` 一意（空を除く） |
+| 振り分け予定の重複 | `purchase_order_allocations (purchase_order_line_id, stock_location_item_id)` 一意 |
 | 同じ日の同じ場所の在庫チェックを2つ作らない | `inventory_counts (stock_location_id, business_date)` 一意 |
 | 1つの記録を2回打ち消さない | `inventory_ledger_entries.reverses_entry_id` 一意 |
 | 台帳の数量 | CHECK `quantity <> 0` |
@@ -343,20 +384,28 @@ erDiagram
 | 権限 | `staffs.role` の2択（店長・スタッフ） | ロール・権限の表を足し、`role` から移す |
 | 入力担当の切り替え（PIN） | 記録は「記録した人」1人だけ | 端末ログイン者の列と切り替え履歴を足す |
 | レイアウト | 保管場所を店舗に直接ぶら下げる | フロア・エリアの表を足し、`stock_locations.area_id` を追加 |
-| 単価の履歴 | `supplier_items.unit_price` に現在の単価を1つ。過去の金額は台帳の `unit_cost` に残る | 単価の履歴表を足す |
-| 振り分け予定 | 届いたときに、定数と前夜の残りから自動で計算する | 振り分け予定の表を足す |
+| 単価の履歴 | `supplier_items.unit_price` に現在の単価を1つ（マスタ優先。0円のときは手入力の単価でマスタを最新にする）。過去の金額は台帳の `unit_cost` に残る。変更した人と日時は第2段の監査記録で残す | 単価の履歴表を足す |
+| 店舗の設定 | `stores` の列で持つ（区切り・定休日・小数） | 設定が増えたら設定の表に移す |
 | ロス・移動・訂正の伝票 | 台帳の行で表す | 伝票の表が要るなら足す |
 
 ## 9. 第2段以降で足すもの
 
-- **派生データ**：日末・月末スナップショット、締め、帳票ファイル、定期処理の記録、お知らせ・既読
-- **正のデータの拡張**：ロール・権限、入力担当の切り替え履歴、フロア・エリア・ポジション、単価の履歴、振り分け予定、監査記録
+- **派生データ**：日末・月末スナップショット、締め、帳票ファイル、定期処理の記録、お知らせ（既読は店舗で1つなので、お知らせの表に既読の列を持つ）
+- **正のデータの拡張**：ロール・権限、入力担当の切り替え履歴、フロア・エリア・ポジション、単価の履歴、監査記録
 
 どれも新しい表を足すか、列を足すだけで済む。第1段の表を作り直す必要はない。
 
 ## 10. 未確定の点
 
+### 決まったこと（2026-12-15）
+
+- 営業日の区切りは朝4時。`business_date` は「サーバー時刻 − 区切りの時刻」の日付とし、サーバーで計算する。
+- 単価はマスタ優先。台帳の `unit_cost` には、記録した時点のマスタ単価（0円なら手入力の単価）を入れる。
+
+### まだ決まっていないこと
+
 | 未確定事項 | 影響する列 |
 |---|---|
-| 営業日の区切り（0時を過ぎた記録の日付） | `business_date` の決め方。サーバー時刻から計算する |
-| 単価のルール（Q-06） | `inventory_ledger_entries.unit_cost` に入れる値 |
+| 数量の小数を店で1つにするか、単位区分ごとにするか（Q-28） | `stores.decimal_*` のままか、単位区分の選択肢に「整数のみ」を持つか |
+| 選択肢コード `00000` の意味（Q-29） | `code_values.code` の入力ルール |
+| 定休日はお店か仕入先か（Q-30） | `stores.closed_weekdays` のままか、仕入先にも休みの列を持つか |
