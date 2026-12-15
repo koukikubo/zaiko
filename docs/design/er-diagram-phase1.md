@@ -86,9 +86,9 @@ erDiagram
         string name
         string time_zone "Asia/Tokyo"
         time business_day_start "営業日の区切り（初期値 04:00）"
-        int closed_weekdays "定休日（曜日のビット。初期値 日曜）"
+        int closed_weekdays "お店の定休日（曜日のビット。初期値 日曜）"
         boolean decimal_enabled "数量の小数を使うか"
-        int decimal_places "小数第何位まで（入力・表示用）"
+        int decimal_places "既定の小数の桁（単位区分ごとに上書きできる）"
     }
     staffs {
         bigint id PK
@@ -111,8 +111,9 @@ erDiagram
         bigint id PK
         bigint code_type_id FK
         bigint parent_id FK "孫のときだけ"
-        string code UK "code_type_id と組で一意。数字5桁（00001 など）"
+        string code UK "code_type_id と組で一意。数字5桁、00001 から自動で振る"
         string name "枚 など"
+        int decimal_places "単位区分のときだけ。空なら店舗の既定、0 なら整数のみ"
         int sort_order
         boolean system_reserved
         boolean active
@@ -401,11 +402,9 @@ erDiagram
 
 - 営業日の区切りは朝4時。`business_date` は「サーバー時刻 − 区切りの時刻」の日付とし、サーバーで計算する。
 - 単価はマスタ優先。台帳の `unit_cost` には、記録した時点のマスタ単価（0円なら手入力の単価）を入れる。
+- 数量の小数は、店舗の既定（`stores.decimal_*`）を単位区分の選択肢（`code_values.decimal_places`）で上書きする。DB の数量の列は小数第3位まで持ち、入力・表示だけを設定の桁に合わせる。
+- 選択肢コードは 00001 から自動で振る。00000 は使わない。
+- 定休日はお店の日曜。仕入先ごとの休みは拡張フェーズで足す。
+- 本番環境は AWS の予定。
 
-### まだ決まっていないこと
-
-| 未確定事項 | 影響する列 |
-|---|---|
-| 数量の小数を店で1つにするか、単位区分ごとにするか（Q-28） | `stores.decimal_*` のままか、単位区分の選択肢に「整数のみ」を持つか |
-| 選択肢コード `00000` の意味（Q-29） | `code_values.code` の入力ルール |
-| 定休日はお店か仕入先か（Q-30） | `stores.closed_weekdays` のままか、仕入先にも休みの列を持つか |
+第1段の表の形に影響する未確定事項は、今のところない。
