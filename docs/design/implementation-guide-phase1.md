@@ -569,6 +569,19 @@ Migration の中では `execute` で SQL を書き、`down` でトリガーを�
 - 検索は必ず `current_store.items.find(id)` のように店舗から始める。`Item.find(id)` と書かない。
 - 一意制約の違反（`ActiveRecord::RecordNotUnique`）や楽観ロックの衝突（`ActiveRecord::StaleObjectError`）は、`rescue_from` でまとめて 409 にする。
 
+### Step 12 で表に足すもの
+
+| 追加 | 用途 |
+|---|---|
+| `devices`（新しい表） | 登録した端末。トークンはハッシュで保存し、紛失・売却時に失効させる |
+| `sessions`（新しい表） | ログインのセッション。DB に持つので、退職・紛失のときにその場で失効させられる |
+| `staffs.failed_attempts`・`staffs.locked_until` | 続けて失敗したときのロック |
+| `staffs.pin_digest` | 入力担当の切り替え（PIN） |
+
+### 構成
+
+画面（Next.js）の専用プロキシから Rails の API へつなぐ（Colette と同じ）。画面と API が同じオリジンになるので、CORS は設定しない（`rack-cors` を入れない）。プロキシの注意点は脅威モデルの「2. 専用プロキシ（BFF）の抜け穴」を参照。
+
 ### テスト観点（Request Spec）
 
 | 観点 | ケース |
@@ -582,6 +595,8 @@ Migration の中では `execute` で SQL を書き、`down` でトリガーを�
 ---
 
 ## 2. セキュリティ（ゼロトラスト）
+
+抜け穴の洗い出し（STRIDE による脅威の一覧・専用プロキシの注意点・レビューのチェックリスト）は [セキュリティ脅威モデル](./security-threat-model.md) にまとめた。この章は要点、脅威モデルが詳細。
 
 ### 考え方
 
