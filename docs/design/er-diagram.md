@@ -3,10 +3,10 @@
 - バージョン：0.3
 - 対応要件：`docs/requirements/requirements.md` v0.12（MVP）
 - 対応する決定記録：0004（ログイン・権限）、0005（マスタで設定）、0006（夜に発注・朝は届いた）、0007（生もの）
-- ステータス：論理設計（叩き台）。テーブル定義書（`tables.md`）は本図に合わせて順に更新する
+- ステータス：論理設計（叩き台）。実装に使うのは第1段の図と [テーブル定義書（第1段）](./tables-phase1.md)。本図は全体の見通しとして残し、第1段に合わせる作業は Issue #52 で行う
 - 最初に実装する範囲：[ER図（第1段：正のデータのみ）](./er-diagram-phase1.md)
 - 注意：2026-12-15 の決定（朝は「仕分完了」で各保管場所へ直接記録、お知らせの既読は店舗で1つ、店舗の設定）は第1段の図に先に反映している。本図の 6章・8章は次の改訂で合わせる
-- 関連資料：[テーブル定義書](./tables.md) / [アソシエーション定義書](./associations.md)
+- 関連資料：[テーブル定義書（第1段）](./tables-phase1.md) / [共通方針](./architecture-policies.md)
 
 ## 1. この版で変わったこと（v0.2 → v0.3）
 
@@ -16,7 +16,7 @@
 | 役割を変更 | `stock_location_items` を「商品の置き場所と定数」とし、定数（`par_quantity`）と欠品時の順番（`allocation_order`）を持たせる |
 | 削除 | `oauth_identities`（Google ログインをやめたため。0004） |
 | 拡張フェーズへ移動 | 発注の承認・変更提案・内容版・期限通知（`position_approval_authorizations`、`purchase_order_change_proposals`、`purchase_order_revisions`、`order_approval_events`、`order_task_notifications`） |
-| 見直し中 | `position_items`（ポジション別使用食材）と `position_assignments`（担当履歴）は、権限の「範囲」と置き場所で足りるかを `tables.md` 更新時に判断する |
+| 見直し中 | `position_items`（ポジション別使用食材）と `position_assignments`（担当履歴）は、権限の「範囲」と置き場所で足りるかを Issue #52 で判断する |
 
 ## 2. 全体のつながり（概要）
 
@@ -591,4 +591,4 @@ erDiagram
 - Power BI 向けの読み取り専用ビュー（FR-E14）
 
 本ER図は論理設計を確認するための図であり、Migration や DB 構造の完成を意味しない。
-列・制約・インデックスの正本は `tables.md` とし、本図に合わせて順に更新する。
+第1段の列・制約・インデックスの正本は `tables-phase1.md`。第2段以降の表は Issue #52 で定める。

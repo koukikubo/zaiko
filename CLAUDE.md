@@ -2,6 +2,7 @@
 
 飲食店（おおさか料理浅井）向けの在庫管理Webアプリ。
 要件は `docs/requirements/requirements.md`、設計判断は `docs/decisions/` を正とする。
+共通の作り方（ロック・トランザクション・API・エラーの形）は `docs/design/architecture-policies.md`、表の定義は `docs/design/tables-phase1.md` を正とする。
 
 ## 役割分担
 

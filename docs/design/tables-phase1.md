@@ -3,7 +3,8 @@
 - バージョン：0.1
 - 対応：[ER図（第1段）](./er-diagram-phase1.md) v0.2、要件定義書 v0.14
 - DB：PostgreSQL ／ ORM：Rails 8.1（Active Record）
-- 状態：Migration 未実装。旧版の [テーブル定義書](./tables.md)（26テーブル案）より、こちらを優先する
+- 状態：Migration 未実装。旧版のテーブル定義書（26テーブル案）は廃止した。表の定義はこの文書を正とする
+- 共通の作り方（ロック・トランザクション・API・エラーの形）：[共通方針](./architecture-policies.md)
 - 実装の進め方：[第1段 実装ガイド](./implementation-guide-phase1.md)
 
 ## 1. 共通ルール
