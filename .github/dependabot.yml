@@ -1,0 +1,17 @@
+# Dependabot：使っている部品の更新と脆弱性の修正を、PR で知らせる
+# Rails（Gemfile）と Next.js（package.json）を作ったら、下のコメントを外して
+# directory を実際の置き場所に合わせる
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  # - package-ecosystem: "bundler"
+  #   directory: "/backend"
+  #   schedule:
+  #     interval: "weekly"
+  # - package-ecosystem: "npm"
+  #   directory: "/frontend"
+  #   schedule:
+  #     interval: "weekly"
