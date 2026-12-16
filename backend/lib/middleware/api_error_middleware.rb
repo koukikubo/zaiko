@@ -33,7 +33,7 @@ class ApiErrorMiddleware
 
     error_response(
       status: 500,
-      code: "internal_server_error",
+      code: "internal_error",
       message: "予期しないエラーが発生しました。"
     )
   end

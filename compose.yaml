@@ -1,12 +1,13 @@
 services:
   db:
-    image: postgres:18
+    image: postgres:17
     environment:
       POSTGRES_DB: backend_development
       POSTGRES_USER: ${DB_USERNAME:-zaiko}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORDを.envに設定してください}
     volumes:
-      - postgres_data:/var/lib/postgresql
+      # PostgreSQL 17 のデータの置き場所（18 から /var/lib/postgresql に変わった）
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -24,7 +25,6 @@ services:
     ports:
       - "3000:3000"
     environment:
-      RAILS_ENV: development
       DB_HOST: db
       DB_PORT: 5432
       DB_USERNAME: ${DB_USERNAME:-zaiko}

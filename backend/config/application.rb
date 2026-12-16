@@ -38,6 +38,10 @@ module Backend
     # DB上の日時はUTCで扱う
     config.active_record.default_timezone = :utc
 
+    # CHECK 制約・部分一意インデックス・トリガーを残すため、スキーマは db/structure.sql で持つ
+    # （schema.rb にはトリガーが出ず、テストの DB に入らない）
+    config.active_record.schema_format = :sql
+
     # Railsの既定ロケールを日本語にする
     config.i18n.default_locale = :ja
     # config.eager_load_paths << Rails.root.join("extras")

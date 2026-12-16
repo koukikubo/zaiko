@@ -22,3 +22,6 @@
 # ローカル環境
 **/.bundle/
 .DS_Store
+
+# この PC・環境だけの Docker の上書き設定
+compose.override.yml

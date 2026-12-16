@@ -25,7 +25,7 @@ RSpec.describe "API error responses", type: :request do
     expect(response.media_type).to eq("application/json")
     expect(response.parsed_body).to eq(
       "error" => {
-        "code" => "internal_server_error",
+        "code" => "internal_error",
         "message" => "予期しないエラーが発生しました。"
       }
     )
