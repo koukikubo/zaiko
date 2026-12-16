@@ -36,7 +36,7 @@
 ### Backend
 - Ruby 3.4
 - Ruby on Rails 8.1 (API mode)
-- PostgreSQL
+- PostgreSQL 17
 - RSpec
 
 ### Infrastructure
@@ -47,6 +47,57 @@
 - Webアプリ（PC中心・レスポンシブ）
 - Next.js / React / TypeScript
 - Tailwind CSS / shadcn/ui（Colette と同じ構成）
+
+## 開発環境（Docker）
+
+すべて Docker の中で動かす。手元に Ruby・PostgreSQL を入れる必要はない。
+
+1. 環境変数のファイルを作る（`.env` はコミットしない）
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. イメージを作る（Gemfile を変えたときも作り直す）
+
+   ```bash
+   docker compose build
+   ```
+
+3. 起動する（DB の準備をしてから API が http://localhost:3000 で動く）
+
+   ```bash
+   docker compose up
+   ```
+
+4. テストと検査
+
+   ```bash
+   docker compose run --rm app bundle exec rspec
+   ```
+
+   ```bash
+   docker compose run --rm app bin/rubocop
+   ```
+
+   ```bash
+   docker compose run --rm app bin/brakeman --no-pager
+   ```
+
+   ```bash
+   docker compose run --rm app bin/bundler-audit check --update
+   ```
+
+5. Migration
+
+   ```bash
+   docker compose run --rm app bin/rails db:migrate
+   ```
+
+   スキーマは `backend/db/structure.sql` に書き出される（CHECK 制約・トリガーを残すため）。
+
+- PostgreSQL のバージョンを 18 から 17 に変えた。以前の DB のデータが残っていると起動できないので、一度だけ `docker compose down -v` で開発用の DB を消してから起動する（開発用のデータも消える）。
+- この PC・環境だけの設定は `compose.override.yml` に書く（コミットしない）。
 
 ## 開発ルール
 
