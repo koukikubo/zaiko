@@ -1,13 +1,10 @@
 // GitHub Codespaces・Dev Containers の設定
-// Codespace の中で Docker を動かし、README の docker compose のコマンドをそのまま使う
+// Codespace の中で Docker を動かし、README の docker compose のコマンドをそのまま使う（Docker は標準イメージに入っている）
 {
   "name": "ZAIKO",
-  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
-  "features": {
-    // Codespace の中で docker / docker compose を使えるようにする
-    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
-    "ghcr.io/devcontainers/features/github-cli:1": {}
-  },
+  // GitHub Codespaces の標準イメージ。docker / docker compose・git・gh が最初から入っている
+  // （GitHub 側にキャッシュがあるので起動も速い）
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
   // Rails と PostgreSQL を同時に動かすので、メモリは 8GB 以上
   "hostRequirements": {
     "cpus": 2,
