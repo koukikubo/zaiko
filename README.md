@@ -64,13 +64,19 @@
    docker compose build
    ```
 
-3. 起動する（DB の準備をしてから API が http://localhost:3000 で動く）
+3. 初回だけ DB を作る（開発用とテスト用の両方ができる。`docker compose down -v` で DB を消したあとも同じ）
+
+   ```bash
+   docker compose run --rm app bin/rails db:prepare
+   ```
+
+4. 起動する（API が http://localhost:3000 で動く）
 
    ```bash
    docker compose up
    ```
 
-4. テストと検査
+5. テストと検査
 
    ```bash
    docker compose run --rm app bundle exec rspec
@@ -88,7 +94,7 @@
    docker compose run --rm app bin/bundler-audit check --update
    ```
 
-5. Migration
+6. Migration
 
    ```bash
    docker compose run --rm app bin/rails db:migrate
@@ -98,6 +104,17 @@
 
 - PostgreSQL のバージョンを 18 から 17 に変えた。以前の DB のデータが残っていると起動できないので、一度だけ `docker compose down -v` で開発用の DB を消してから起動する（開発用のデータも消える）。
 - この PC・環境だけの設定は `compose.override.yml` に書く（コミットしない）。
+
+### GitHub Codespaces で開く
+
+自分の PC に Docker がなくても、ブラウザか VS Code から同じ環境で作業できる。
+
+1. GitHub のリポジトリの画面で **Code → Codespaces → Create codespace on main** を押す（VS Code で開くときは、拡張機能「GitHub Codespaces」を入れて、コマンドパレットの「Codespaces: Connect to Codespace」から）
+2. 起動したら、ターミナルで上の 2〜5 と同じコマンドを使う（`.env` は初回に自動で作られる）
+3. `docker compose up` のあと、「ポート」タブの 3000 から API を開ける
+
+- 転送したポートは、既定で自分だけが開ける。**公開（Public）に変えない。**
+- 使い終わったら Codespace を止める（30分操作がないと自動で止まる）。無料の範囲を超えないよう、GitHub の支払いの上限は 0 円のままにしておく。
 
 ## 開発ルール
 
