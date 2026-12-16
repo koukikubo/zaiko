@@ -256,7 +256,7 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 | `lock_version` | — | integer | 不可 | 0 | — |
 
 - UNIQUE(`store_id`, `id`)
-- INDEX(`store_id`, `delivery_date`, `status`)（朝の「届く予定」の一覧）
+- INDEX(`store_id`, `delivery_date`, `status`)（朝の「届く予定」の一覧と、夜の在庫チェックの前に「届く日を過ぎて仕分けが済んでいない発注書」があるかの確認）
 
 ### 6.4 `purchase_order_lines`（発注明細）
 
@@ -284,7 +284,7 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 | `from_unchecked` | 数えなかった場所 | boolean | 不可 | false | いつもの量で予定を作ったとき true |
 
 - UNIQUE(`purchase_order_line_id`, `stock_location_item_id`)、UNIQUE(`store_id`, `id`)
-- 「予定の合計 ＝ 発注数 × 入数」はサービスで守る（端数は本在庫に寄せる）
+- 「予定の合計 ＝ 発注数 × 入数」はサービスで守る。届く数を本在庫以外の場所の不足へ入れる順に配り、残り（本在庫の不足・切り上げの端数）は本在庫にする。場所の不足をそのまま予定にしない（本在庫の余りで埋まる分まで仕入として記録してしまうため）
 
 ### 6.6 `receipts`（検品・仕分け）
 
