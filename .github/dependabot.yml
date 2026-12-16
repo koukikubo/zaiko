@@ -1,3 +1,5 @@
+# Dependabot：使っている部品の更新と脆弱性の修正を、PR で知らせる
+# Next.js（package.json）を作ったら、npm のコメントを外して directory を実際の置き場所に合わせる
 version: 2
 updates:
   - package-ecosystem: bundler
@@ -11,3 +13,8 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+
+  # - package-ecosystem: npm
+  #   directory: "/frontend"
+  #   schedule:
+  #     interval: weekly
