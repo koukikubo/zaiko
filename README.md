@@ -110,11 +110,11 @@
 自分の PC に Docker がなくても、ブラウザか VS Code から同じ環境で作業できる。
 
 1. GitHub のリポジトリの画面で **Code → Codespaces → Create codespace on main** を押す（VS Code で開くときは、拡張機能「GitHub Codespaces」を入れて、コマンドパレットの「Codespaces: Connect to Codespace」から）
-2. 起動したら、ターミナルで上の 2〜5 と同じコマンドを使う（`.env` は初回に自動で作られる）
+2. 起動したら、ターミナルで上の 1〜5 と同じコマンドを使う（GitHub の標準の環境に Docker が入っている。`.env` は初回に `cp .env.example .env` で作る）
 3. `docker compose up` のあと、「ポート」タブの 3000 から API を開ける
 
 - 転送したポートは、既定で自分だけが開ける。**公開（Public）に変えない。**
-- 使い終わったら Codespace を止める（30分操作がないと自動で止まる）。無料の範囲を超えないよう、GitHub の支払いの上限は 0 円のままにしておく。
+- 使い終わったら Codespace を**削除せずに停止**する（30分操作がないと自動で止まる）。次に開くときは止めたところから再開でき、イメージ・gem・DB も残る。無料の範囲を超えないよう、GitHub の支払いの上限は 0 円のままにしておく。
 
 ## 開発ルール
 
