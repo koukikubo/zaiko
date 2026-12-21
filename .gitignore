@@ -25,3 +25,6 @@
 
 # この PC・環境だけの Docker の上書き設定
 compose.override.yml
+
+# AIエージェント同士の引き継ぎメモ（作業中だけ使う）
+.ai/
