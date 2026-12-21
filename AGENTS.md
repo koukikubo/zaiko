@@ -1,7 +1,7 @@
-# ZAIKO 開発ガイド（AIエージェント共通：Claude Code・Codex）
+# ZAIKO 開発ガイド（Claude Code・Codex 共通）
 
 飲食店（おおさか料理浅井）向けの在庫管理Webアプリ（Rails 8.1 API・PostgreSQL 17・RSpec）。
-このファイルは Claude Code と Codex の**共通ルールの正本**。両方に効かせたい指示はここだけに書く（`CLAUDE.md` は `@AGENTS.md` で読み込むだけ）。
+ここには zaiko だけの決まりを書く。全リポジトリ共通のルール（知見の倉庫・AI の分担・トークン節約）は `~/ai-knowledge/global/AGENTS.md` にあり、ここより先に読まれる。zaiko の決まりが優先する。`CLAUDE.md` は `@AGENTS.md` で読み込むだけ。
 
 ## 正とする文書（必要な節だけ読む）
 
@@ -23,7 +23,7 @@
   AIは求められない限り、実装コード（モデル・サービス・コントローラ等）を書かない。
   修正案は、考え方と最小限の断片にとどめ、本人が書けるようにする。
 - **AIの役割はレビューと解説。** テスト観点の抜け漏れも指摘する。
-- AI同士の分担と引き継ぎは `docs/ai/collaboration.md` を参照（必要なときだけ読む）。
+- 共通ルールの「実装は Claude Code がメイン」は、zaiko のバックエンドには当てはめない。
 
 ## レビューの進め方
 
@@ -57,9 +57,3 @@
 - 仕様追加・変更は Issue で管理し、要件定義書・決定記録に反映する
 - コマンド（`backend/` で実行）: `bundle exec rspec` ／ `bin/rubocop` ／ `bin/brakeman --no-pager`
 - 読まない: `.env`、`backend/log/`、`backend/tmp/`、`backend/vendor/`、`backend/storage/`
-
-## トークン節約のルール
-
-- 返答は結論から。長い引用・ファイル全文の貼り付けはしない（`file:line` で示す）。
-- 他のAIの作業を引き継ぐときは、まず `.ai/handoff.md` を読み、同じ調査をやり直さない。
-- 作業を中断・交代するときは `.ai/handoff.md` を更新する（形は `docs/ai/handoff-template.md`）。
