@@ -2,8 +2,7 @@
 #
 # lines: [ { supplier_item_id:, quantity:, unit_price: 手入力の単価（マスタが 0 のときだけ使う）,
 #            allocations: [ { stock_location_item_id:, planned_quantity: } ] } ]
-# 業務日付・届く日・控え・「数えていない場所」の印は、画面から受け取らずサーバーで決める。
-# 全体で1つのトランザクション。1行でもまちがいがあれば、どの仕入先の発注書も作らない。作った発注書の一覧を返す。
+# 業務日付・届く日・控え・「数えていない場所」の印は、サーバーで決める。1行でもまちがいがあれば、1枚も作らない。
 module PurchaseOrders
   class Issue
     def self.call(...) = new(...).call
@@ -37,13 +36,14 @@ module PurchaseOrders
     # この店舗の有効なマスタだけを読む。見つからなければ RecordNotFound（別の店舗の ID も同じ）
     def load_masters(business_date)
       supplier_item_ids = @lines.pluck(:supplier_item_id).uniq
-      placement_ids = @lines.flat_map { it[:allocations].pluck(:stock_location_item_id) }.uniq
+      placement_ids = @lines.flat_map { it[:allocations] }.pluck(:stock_location_item_id).uniq
       active = SupplierItem.where(store: @store, active: true).joins(:supplier, :item)
                            .where(suppliers: { active: true }, items: { active: true })
       # 単価を決めるときに仕入時設定へ鍵をかけるので、先に商品へかける（architecture-policies.md §2-4）
       Item.where(id: active.where(id: supplier_item_ids).select(:item_id)).order(:id).lock.load
       @supplier_items = active.preload(:supplier, :item, :purchase_unit).find(supplier_item_ids).index_by(&:id)
-      @placements = StockLocationItem.where(store: @store, active: true).find(placement_ids).index_by(&:id)
+      @placements = StockLocationItem.where(store: @store, active: true).joins(:stock_location)
+                                     .where(stock_locations: { active: true }).find(placement_ids).index_by(&:id)
       @counted = CountedQuantities.call(store: @store, business_date:)
     end
 
