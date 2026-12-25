@@ -8,10 +8,10 @@ RSpec.describe PurchaseOrderLine, type: :model do
     expect { line.update_column(:quantity, 0) }.to raise_error(ActiveRecord::CheckViolation)
   end
 
-  it "控えは、マスタの商品名と単価を後で変えても変わらない" do
+  it "控えは、マスタの商品名を後で変えても変わらない" do
     line.supplier_item.item.update!(name: "新しい名前")
 
-    expect(line.reload).to have_attributes(item_name_snapshot: "生ビール樽", unit_price_snapshot: 1280)
+    expect(line.reload).to have_attributes(item_name_snapshot: "生ビール樽", purchase_unit_name_snapshot: "ケース")
   end
 
   it "同じ発注書に同じ商品の2行目は、バリデーションと DB の一意制約の両方で弾く" do
