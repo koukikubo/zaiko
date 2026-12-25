@@ -1,6 +1,9 @@
 # 基本コード（FR-19）。単位区分などの「選択肢の種類」を表す。
 class CodeType < ApplicationRecord
   CODE_FORMAT = /\A[A-Z][A-Z0-9_]*\z/
+  # プログラムが使う基本コード（システムで使用）
+  UNIT = "UNIT"
+  LOCATION_TYPE = "LOCATION_TYPE"
 
   belongs_to :store
   has_many :code_values, dependent: :restrict_with_exception
