@@ -32,6 +32,13 @@ RSpec.describe Store, type: :model do
     expect { store.update_column(:closed_wdays, [ 7 ]) }.to raise_error(ActiveRecord::CheckViolation)
   end
 
+  it "すべての曜日を定休日にすると、バリデーションと DB の CHECK の両方で弾く（届く日が決まらない）" do
+    store = create(:store, closed_wdays: (0..5).to_a)
+
+    expect(error_kinds(store.tap { it.closed_wdays = (0..6).to_a }, :closed_wdays)).to include(:all_closed)
+    expect { store.update_column(:closed_wdays, (0..6).to_a) }.to raise_error(ActiveRecord::CheckViolation)
+  end
+
   it "存在しないタイムゾーンは弾く" do
     expect(error_kinds(build(:store, time_zone: "Mars/Base"), :time_zone)).to include(:inclusion)
   end

@@ -28,6 +28,9 @@ class Store < ApplicationRecord
 
   def closed_wdays_must_be_weekdays
     valid = closed_wdays.is_a?(Array) && closed_wdays.all? { |day| WEEKDAYS.cover?(day) }
-    errors.add(:closed_wdays, :inclusion) unless valid
+    return errors.add(:closed_wdays, :inclusion) unless valid
+
+    # 営業日が1日もないと、届く日（次の営業日）が決まらない
+    errors.add(:closed_wdays, :all_closed) if (WEEKDAYS.to_a - closed_wdays).empty?
   end
 end
