@@ -55,6 +55,13 @@ RSpec.describe PurchaseOrders::Issue, "境界値・失敗・競合" do
     end
   end
 
+  it "案を出した後に無効になった保管場所へは振り分けられない" do
+    ordered = line(supplier_item)
+    StockLocation.last.update!(active: false)
+
+    expect { issue(ordered) }.to raise_error(ActiveRecord::RecordNotFound)
+  end
+
   it "別の店舗のスタッフは断る" do
     expect { issue(staff: create(:staff)) }.to raise_error(ServiceError::Forbidden)
   end
