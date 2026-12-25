@@ -6,6 +6,7 @@ class Item < ApplicationRecord
   belongs_to :item_category
   belongs_to :base_unit, class_name: "CodeValue", foreign_key: :base_unit_code_id, inverse_of: false
   has_many :stock_location_items, dependent: :restrict_with_exception
+  has_many :supplier_items, dependent: :restrict_with_exception
 
   validates :base_unit, code_value_type: CodeType::UNIT
   validates :code, presence: true, format: { with: CODE_FORMAT }, uniqueness: { scope: :store_id }
