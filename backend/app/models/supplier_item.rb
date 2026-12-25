@@ -23,6 +23,9 @@ class SupplierItem < ApplicationRecord
     assign_attributes(price_updated_by: staff, price_updated_at: Time.current) if unit_price_changed?
   end
 
+  # 在庫単位あたりの単価（例: 1ケース 1280 円 ÷ 12 本 ＝ 106.6667 円）。小数第4位まで残す
+  def cost_per_base_unit = (unit_price / units_per_purchase).round(4)
+
   private
 
   def price_change_must_be_recorded

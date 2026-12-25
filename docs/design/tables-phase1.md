@@ -342,7 +342,7 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 | `stock_location_id` | 保管場所 | bigint | 不可 | — | 複合 FK → stock_locations |
 | `entry_type` | 種類 | string(20) | 不可 | — | CHECK `IN ('receive','return','nightly_count','loss','transfer_out','transfer_in','adjust','reversal')` |
 | `quantity` | 数量 | decimal(12,3) | 不可 | — | 在庫単位。入はプラス、出はマイナス。CHECK `<> 0` |
-| `unit_cost` | 単価 | decimal(14,4) | 不可 | — | 記録時点の在庫単位あたりの単価 |
+| `unit_cost` | 単価 | decimal(14,4) | 不可 | — | 記録時点の在庫単位あたりの単価。仕入先が決まらない記録（在庫チェックの差・ロスなど）は通常の仕入先のマスタ単価。なければ、最後に単価を変えた有効な仕入先のもの、それもなければ 0 |
 | `estimated` | 推定 | boolean | 不可 | false | — |
 | `operation_id` | 操作ID | uuid | 不可 | — | 同じ操作で作った行をまとめる |
 | `receipt_line_id` | 元: 検品の明細 | bigint | 可 | — | 複合 FK → receipt_lines |
