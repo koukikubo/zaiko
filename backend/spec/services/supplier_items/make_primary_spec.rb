@@ -54,7 +54,7 @@ RSpec.describe SupplierItems::MakePrimary do
           SupplierItem.transaction do
             described_class.call(supplier_item: SupplierItem.find(candidate.id))
             locked << true
-            sleep 0.3 # この間に後の人が切り替えようとする
+            wait_until_another_connection_is_blocked # 後の人が鍵を待ち始めるまで待つ
           end
         end
       end

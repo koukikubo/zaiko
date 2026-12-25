@@ -35,7 +35,7 @@ RSpec.describe Items::Create do
           Store.transaction do
             Store.find(store.id).lock!
             locked << true
-            sleep 0.3 # この間に後の人が登録しようとする
+            wait_until_another_connection_is_blocked # 後の人が鍵を待ち始めるまで待つ
             Item.create!(attributes.merge("store_id" => store.id, "code" => "00001"))
           end
         end
