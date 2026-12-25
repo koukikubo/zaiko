@@ -107,6 +107,45 @@ ALTER SEQUENCE public.code_values_id_seq OWNED BY public.code_values.id;
 
 
 --
+-- Name: inventory_counts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.inventory_counts (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    stock_location_id bigint NOT NULL,
+    business_date date NOT NULL,
+    status character varying(20) DEFAULT 'draft'::character varying NOT NULL,
+    recorded_by_staff_id bigint NOT NULL,
+    confirmed_at timestamp(6) without time zone,
+    lock_version integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT inventory_counts_confirmed_at_pair CHECK ((((status)::text = 'confirmed'::text) = (confirmed_at IS NOT NULL))),
+    CONSTRAINT inventory_counts_status_values CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'confirmed'::character varying])::text[])))
+);
+
+
+--
+-- Name: inventory_counts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.inventory_counts_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: inventory_counts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.inventory_counts_id_seq OWNED BY public.inventory_counts.id;
+
+
+--
 -- Name: item_categories; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -445,6 +484,13 @@ ALTER TABLE ONLY public.code_values ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: inventory_counts id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_counts ALTER COLUMN id SET DEFAULT nextval('public.inventory_counts_id_seq'::regclass);
+
+
+--
 -- Name: item_categories id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -522,6 +568,14 @@ ALTER TABLE ONLY public.code_types
 
 ALTER TABLE ONLY public.code_values
     ADD CONSTRAINT code_values_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: inventory_counts inventory_counts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_counts
+    ADD CONSTRAINT inventory_counts_pkey PRIMARY KEY (id);
 
 
 --
@@ -636,6 +690,20 @@ CREATE UNIQUE INDEX index_code_values_on_store_id_and_id ON public.code_values U
 --
 
 CREATE INDEX index_code_values_on_store_id_and_parent_id ON public.code_values USING btree (store_id, parent_id);
+
+
+--
+-- Name: index_inventory_counts_on_stock_location_id_and_business_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_inventory_counts_on_stock_location_id_and_business_date ON public.inventory_counts USING btree (stock_location_id, business_date);
+
+
+--
+-- Name: index_inventory_counts_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_inventory_counts_on_store_id_and_id ON public.inventory_counts USING btree (store_id, id);
 
 
 --
@@ -781,11 +849,27 @@ ALTER TABLE ONLY public.item_categories
 
 
 --
+-- Name: inventory_counts fk_rails_0e3589948e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_counts
+    ADD CONSTRAINT fk_rails_0e3589948e FOREIGN KEY (store_id, stock_location_id) REFERENCES public.stock_locations(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: supplier_items fk_rails_124830f13c; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.supplier_items
     ADD CONSTRAINT fk_rails_124830f13c FOREIGN KEY (store_id, price_updated_by_staff_id) REFERENCES public.staffs(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: inventory_counts fk_rails_2abe9f2603; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_counts
+    ADD CONSTRAINT fk_rails_2abe9f2603 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
 
 
 --
@@ -925,6 +1009,14 @@ ALTER TABLE ONLY public.staffs
 
 
 --
+-- Name: inventory_counts fk_rails_eb06c8834f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_counts
+    ADD CONSTRAINT fk_rails_eb06c8834f FOREIGN KEY (store_id, recorded_by_staff_id) REFERENCES public.staffs(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: stock_locations fk_rails_f95016f314; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -947,6 +1039,7 @@ ALTER TABLE ONLY public.supplier_items
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000013'),
 ('20261225000012'),
 ('20261225000011'),
 ('20261225000010'),
