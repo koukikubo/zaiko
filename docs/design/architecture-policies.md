@@ -72,8 +72,11 @@
 デッドロック（互いに相手の鍵を待ち続けて止まる）を防ぐため、すべての処理で次の順番を守る。飛ばすのはよいが、逆にしない。
 
 ```
-stores → inventory_counts → purchase_orders → receipts → 明細（*_lines・allocations） → 台帳への追記
+stores → inventory_counts → purchase_orders → receipts → 明細（*_lines・allocations）
+  → items → supplier_items → 台帳への追記
 ```
+
+台帳への追記は、外部キーの確認で商品の行にも触れる。単価を決めるため先に `supplier_items` に鍵をかけると、「通常の仕入先の切り替え」（items → supplier_items）と逆の順になるので、`items` を先にする。
 
 ### 2-5. 鍵をかけている間に遅い処理をしない
 
