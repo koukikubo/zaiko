@@ -1235,6 +1235,13 @@ CREATE UNIQUE INDEX index_purchase_order_lines_on_store_id_and_id ON public.purc
 
 
 --
+-- Name: index_purchase_orders_on_one_per_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_purchase_orders_on_one_per_day ON public.purchase_orders USING btree (supplier_id, business_date) WHERE ((status)::text <> 'cancelled'::text);
+
+
+--
 -- Name: index_purchase_orders_on_store_id_and_delivery_date_and_status; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1842,6 +1849,7 @@ ALTER TABLE ONLY public.receipt_lines
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000023'),
 ('20261225000022'),
 ('20261225000021'),
 ('20261225000020'),

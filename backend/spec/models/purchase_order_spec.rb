@@ -27,8 +27,17 @@ RSpec.describe PurchaseOrder, type: :model do
     expect(build(:purchase_order, :issued)).to be_valid
   end
 
+  it "同じ仕入先・同じ業務日付の2枚目は両方で弾く。1枚目を取り消せば作れる" do
+    duplicate = build(:purchase_order, order.slice(:store, :supplier, :business_date))
+
+    expect(error_kinds(duplicate, :business_date)).to include(:taken)
+    order.update!(status: "cancelled")
+    expect(duplicate.tap(&:save!)).to be_persisted
+    expect { order.update_column(:status, "draft") }.to raise_error(ActiveRecord::RecordNotUnique)
+  end
+
   it "別の店舗の仕入先を指すと、DB の複合外部キーで弾く" do
-    other = build(:purchase_order, supplier: order.supplier)
+    other = build(:purchase_order, supplier: order.supplier, business_date: order.business_date + 1)
 
     expect { other.save!(validate: false) }.to raise_error(ActiveRecord::InvalidForeignKey)
   end
