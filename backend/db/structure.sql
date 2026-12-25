@@ -201,7 +201,15 @@ CREATE TABLE public.inventory_ledger_entries (
     reason_code_id bigint,
     reverses_entry_id bigint,
     recorded_by_staff_id bigint NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL
+    created_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT ledger_count_needs_count_line CHECK ((((entry_type)::text <> 'nightly_count'::text) OR (inventory_count_line_id IS NOT NULL))),
+    CONSTRAINT ledger_in_is_positive CHECK ((((entry_type)::text <> ALL ((ARRAY['receive'::character varying, 'transfer_in'::character varying])::text[])) OR (quantity > (0)::numeric))),
+    CONSTRAINT ledger_needs_reason CHECK ((((entry_type)::text <> ALL ((ARRAY['loss'::character varying, 'return'::character varying, 'adjust'::character varying, 'reversal'::character varying])::text[])) OR (reason_code_id IS NOT NULL))),
+    CONSTRAINT ledger_out_is_negative CHECK ((((entry_type)::text <> ALL ((ARRAY['loss'::character varying, 'return'::character varying, 'transfer_out'::character varying])::text[])) OR (quantity < (0)::numeric))),
+    CONSTRAINT ledger_quantity_not_zero CHECK ((quantity <> (0)::numeric)),
+    CONSTRAINT ledger_receive_needs_receipt_line CHECK ((((entry_type)::text <> 'receive'::text) OR (receipt_line_id IS NOT NULL))),
+    CONSTRAINT ledger_reversal_pair CHECK ((((entry_type)::text = 'reversal'::text) = (reverses_entry_id IS NOT NULL))),
+    CONSTRAINT ledger_type_values CHECK (((entry_type)::text = ANY ((ARRAY['receive'::character varying, 'return'::character varying, 'nightly_count'::character varying, 'loss'::character varying, 'transfer_out'::character varying, 'transfer_in'::character varying, 'adjust'::character varying, 'reversal'::character varying])::text[])))
 );
 
 
@@ -1814,6 +1822,7 @@ ALTER TABLE ONLY public.receipt_lines
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000021'),
 ('20261225000020'),
 ('20261225000019'),
 ('20261225000018'),
