@@ -36,6 +36,44 @@ CREATE TABLE public.schema_migrations (
 
 
 --
+-- Name: staffs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.staffs (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    name character varying(50) NOT NULL,
+    name_kana character varying(100) NOT NULL,
+    role character varying(20) DEFAULT 'staff'::character varying NOT NULL,
+    password_digest character varying NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    lock_version integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT staffs_role_values CHECK (((role)::text = ANY ((ARRAY['manager'::character varying, 'staff'::character varying])::text[])))
+);
+
+
+--
+-- Name: staffs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.staffs_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: staffs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.staffs_id_seq OWNED BY public.staffs.id;
+
+
+--
 -- Name: stores; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -77,6 +115,13 @@ ALTER SEQUENCE public.stores_id_seq OWNED BY public.stores.id;
 
 
 --
+-- Name: staffs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staffs ALTER COLUMN id SET DEFAULT nextval('public.staffs_id_seq'::regclass);
+
+
+--
 -- Name: stores id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -100,11 +145,33 @@ ALTER TABLE ONLY public.schema_migrations
 
 
 --
+-- Name: staffs staffs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staffs
+    ADD CONSTRAINT staffs_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: stores stores_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.stores
     ADD CONSTRAINT stores_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: index_staffs_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_staffs_on_store_id_and_id ON public.staffs USING btree (store_id, id);
+
+
+--
+-- Name: index_staffs_on_store_id_and_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_staffs_on_store_id_and_name ON public.staffs USING btree (store_id, name);
 
 
 --
@@ -115,11 +182,20 @@ CREATE UNIQUE INDEX index_stores_on_code ON public.stores USING btree (code);
 
 
 --
+-- Name: staffs fk_rails_e54d5e1108; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staffs
+    ADD CONSTRAINT fk_rails_e54d5e1108 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000002'),
 ('20261225000001');
 
