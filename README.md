@@ -70,6 +70,12 @@
    docker compose run --rm app bin/rails db:prepare
    ```
 
+   店舗と最初の管理者（初期データ）は、`.env` に `SEED_MANAGER_PASSWORD` を書いてから入れる（何度実行してもよい）。
+
+   ```bash
+   docker compose run --rm app bin/rails db:seed
+   ```
+
 4. 起動する（API が http://localhost:3000 で動く）
 
    ```bash

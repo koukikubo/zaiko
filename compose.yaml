@@ -29,6 +29,8 @@ services:
       DB_PORT: 5432
       DB_USERNAME: ${DB_USERNAME:-zaiko}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORDを.envに設定してください}
+      # 最初の管理者のパスワード（db:seed で使う。未設定なら管理者は作らない）
+      SEED_MANAGER_PASSWORD: ${SEED_MANAGER_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
