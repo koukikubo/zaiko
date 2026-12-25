@@ -363,6 +363,9 @@ CREATE TABLE public.supplier_items (
     lock_version integer DEFAULT 0 NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    price_updated_by_staff_id bigint,
+    price_updated_at timestamp(6) without time zone,
+    CONSTRAINT supplier_items_price_recorder_pair CHECK (((price_updated_by_staff_id IS NULL) = (price_updated_at IS NULL))),
     CONSTRAINT supplier_items_unit_price_non_negative CHECK ((unit_price >= (0)::numeric)),
     CONSTRAINT supplier_items_units_per_purchase_positive CHECK ((units_per_purchase > (0)::numeric))
 );
@@ -777,6 +780,14 @@ ALTER TABLE ONLY public.item_categories
 
 
 --
+-- Name: supplier_items fk_rails_124830f13c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.supplier_items
+    ADD CONSTRAINT fk_rails_124830f13c FOREIGN KEY (store_id, price_updated_by_staff_id) REFERENCES public.staffs(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: item_categories fk_rails_329be1a3b0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -935,6 +946,7 @@ ALTER TABLE ONLY public.supplier_items
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000011'),
 ('20261225000010'),
 ('20261225000009'),
 ('20261225000008'),
