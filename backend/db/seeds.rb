@@ -1,9 +1,18 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
-#
-# Example:
-#
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+# 店舗と最初の管理者を作る（FR-23: 店舗の登録は画面ではなく初期データで行う）。
+# 何度実行しても同じ結果になる。既にある行は変えない（パスワードも上書きしない）。
+store = Store.find_or_create_by!(code: ENV.fetch("SEED_STORE_CODE", "asai")) do |new_store|
+  new_store.name = ENV.fetch("SEED_STORE_NAME", "おおさか料理浅井")
+end
+
+# パスワードはコードに書かず、環境変数で渡す
+password = ENV["SEED_MANAGER_PASSWORD"]
+if password.blank?
+  warn "SEED_MANAGER_PASSWORD が未設定のため、最初の管理者は作りません"
+  return
+end
+
+store.staffs.find_or_create_by!(name: ENV.fetch("SEED_MANAGER_NAME", "管理者")) do |manager|
+  manager.name_kana = ENV.fetch("SEED_MANAGER_NAME_KANA", "かんりしゃ")
+  manager.role = :manager
+  manager.password = password
+end
