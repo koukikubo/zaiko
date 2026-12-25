@@ -4,6 +4,7 @@ class PurchaseOrder < ApplicationRecord
   belongs_to :supplier
   belongs_to :issued_by, class_name: "Staff", foreign_key: :issued_by_staff_id, optional: true, inverse_of: false
   has_many :lines, class_name: "PurchaseOrderLine", dependent: :restrict_with_exception, inverse_of: :purchase_order
+  has_many :allocations, through: :lines
 
   enum :status, { draft: "draft", issued: "issued", received: "received", cancelled: "cancelled" }, validate: true
 
