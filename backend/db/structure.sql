@@ -260,6 +260,45 @@ ALTER SEQUENCE public.items_id_seq OWNED BY public.items.id;
 
 
 --
+-- Name: purchase_order_lines; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.purchase_order_lines (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    purchase_order_id bigint NOT NULL,
+    supplier_item_id bigint NOT NULL,
+    quantity numeric(12,3) NOT NULL,
+    item_name_snapshot character varying(100) NOT NULL,
+    purchase_unit_name_snapshot character varying(50) NOT NULL,
+    units_per_purchase_snapshot numeric(12,3) NOT NULL,
+    unit_price_snapshot numeric(12,2) NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT purchase_order_lines_quantity_positive CHECK ((quantity > (0)::numeric))
+);
+
+
+--
+-- Name: purchase_order_lines_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.purchase_order_lines_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: purchase_order_lines_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.purchase_order_lines_id_seq OWNED BY public.purchase_order_lines.id;
+
+
+--
 -- Name: purchase_orders; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -276,7 +315,7 @@ CREATE TABLE public.purchase_orders (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     CONSTRAINT purchase_orders_delivery_after_business_date CHECK ((delivery_date > business_date)),
-    CONSTRAINT purchase_orders_status_values CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'issued'::character varying, 'received'::character varying, 'cancelled'::character varying])::text[])))
+    CONSTRAINT purchase_orders_status_values CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('issued'::character varying)::text, ('received'::character varying)::text, ('cancelled'::character varying)::text])))
 );
 
 
@@ -588,6 +627,13 @@ ALTER TABLE ONLY public.items ALTER COLUMN id SET DEFAULT nextval('public.items_
 
 
 --
+-- Name: purchase_order_lines id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.purchase_order_lines ALTER COLUMN id SET DEFAULT nextval('public.purchase_order_lines_id_seq'::regclass);
+
+
+--
 -- Name: purchase_orders id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -693,6 +739,14 @@ ALTER TABLE ONLY public.items
 
 
 --
+-- Name: purchase_order_lines purchase_order_lines_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.purchase_order_lines
+    ADD CONSTRAINT purchase_order_lines_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: purchase_orders purchase_orders_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -761,6 +815,13 @@ ALTER TABLE ONLY public.suppliers
 --
 
 CREATE UNIQUE INDEX idx_on_inventory_count_id_stock_location_item_id_4b0cd05d74 ON public.inventory_count_lines USING btree (inventory_count_id, stock_location_item_id);
+
+
+--
+-- Name: idx_on_purchase_order_id_supplier_item_id_4946fd8125; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_on_purchase_order_id_supplier_item_id_4946fd8125 ON public.purchase_order_lines USING btree (purchase_order_id, supplier_item_id);
 
 
 --
@@ -859,6 +920,13 @@ CREATE UNIQUE INDEX index_items_on_store_id_and_id ON public.items USING btree (
 --
 
 CREATE INDEX index_items_on_store_id_and_name_kana ON public.items USING btree (store_id, name_kana);
+
+
+--
+-- Name: index_purchase_order_lines_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_purchase_order_lines_on_store_id_and_id ON public.purchase_order_lines USING btree (store_id, id);
 
 
 --
@@ -1004,6 +1072,14 @@ ALTER TABLE ONLY public.supplier_items
 
 ALTER TABLE ONLY public.inventory_counts
     ADD CONSTRAINT fk_rails_2abe9f2603 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: purchase_order_lines fk_rails_2b9e1a891c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.purchase_order_lines
+    ADD CONSTRAINT fk_rails_2b9e1a891c FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
 
 
 --
@@ -1167,11 +1243,27 @@ ALTER TABLE ONLY public.items
 
 
 --
+-- Name: purchase_order_lines fk_rails_c8fac75752; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.purchase_order_lines
+    ADD CONSTRAINT fk_rails_c8fac75752 FOREIGN KEY (store_id, supplier_item_id) REFERENCES public.supplier_items(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: supplier_items fk_rails_ce5db305a8; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.supplier_items
     ADD CONSTRAINT fk_rails_ce5db305a8 FOREIGN KEY (store_id, purchase_unit_code_id) REFERENCES public.code_values(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: purchase_order_lines fk_rails_d360dc3684; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.purchase_order_lines
+    ADD CONSTRAINT fk_rails_d360dc3684 FOREIGN KEY (store_id, purchase_order_id) REFERENCES public.purchase_orders(store_id, id) ON DELETE RESTRICT;
 
 
 --
@@ -1221,6 +1313,7 @@ ALTER TABLE ONLY public.supplier_items
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000016'),
 ('20261225000015'),
 ('20261225000014'),
 ('20261225000013'),
