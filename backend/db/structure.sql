@@ -145,6 +145,46 @@ ALTER SEQUENCE public.item_categories_id_seq OWNED BY public.item_categories.id;
 
 
 --
+-- Name: items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.items (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    item_category_id bigint NOT NULL,
+    base_unit_code_id bigint NOT NULL,
+    code character varying(10) NOT NULL,
+    name character varying(100) NOT NULL,
+    name_kana character varying(200) NOT NULL,
+    key_item boolean DEFAULT false NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    lock_version integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT items_code_format CHECK ((((code)::text ~ '^[0-9]{5}$'::text) AND ((code)::text <> '00000'::text)))
+);
+
+
+--
+-- Name: items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.items_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.items_id_seq OWNED BY public.items.id;
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -290,6 +330,13 @@ ALTER TABLE ONLY public.item_categories ALTER COLUMN id SET DEFAULT nextval('pub
 
 
 --
+-- Name: items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.items ALTER COLUMN id SET DEFAULT nextval('public.items_id_seq'::regclass);
+
+
+--
 -- Name: staffs id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -340,6 +387,14 @@ ALTER TABLE ONLY public.code_values
 
 ALTER TABLE ONLY public.item_categories
     ADD CONSTRAINT item_categories_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: items items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.items
+    ADD CONSTRAINT items_pkey PRIMARY KEY (id);
 
 
 --
@@ -431,6 +486,27 @@ CREATE UNIQUE INDEX index_item_categories_on_store_id_and_parent_id_and_name ON 
 
 
 --
+-- Name: index_items_on_store_id_and_code; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_items_on_store_id_and_code ON public.items USING btree (store_id, code);
+
+
+--
+-- Name: index_items_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_items_on_store_id_and_id ON public.items USING btree (store_id, id);
+
+
+--
+-- Name: index_items_on_store_id_and_name_kana; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_items_on_store_id_and_name_kana ON public.items USING btree (store_id, name_kana);
+
+
+--
 -- Name: index_staffs_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -506,6 +582,14 @@ ALTER TABLE ONLY public.code_types
 
 
 --
+-- Name: items fk_rails_4913652980; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.items
+    ADD CONSTRAINT fk_rails_4913652980 FOREIGN KEY (store_id, item_category_id) REFERENCES public.item_categories(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: stock_locations fk_rails_a1d804e277; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -519,6 +603,22 @@ ALTER TABLE ONLY public.stock_locations
 
 ALTER TABLE ONLY public.code_values
     ADD CONSTRAINT fk_rails_b2fb88fc11 FOREIGN KEY (store_id, code_type_id) REFERENCES public.code_types(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: items fk_rails_c87b4c39bc; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.items
+    ADD CONSTRAINT fk_rails_c87b4c39bc FOREIGN KEY (store_id, base_unit_code_id) REFERENCES public.code_values(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: items fk_rails_e1affc3556; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.items
+    ADD CONSTRAINT fk_rails_e1affc3556 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
 
 
 --
@@ -544,6 +644,7 @@ ALTER TABLE ONLY public.stock_locations
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000007'),
 ('20261225000006'),
 ('20261225000005'),
 ('20261225000004'),
