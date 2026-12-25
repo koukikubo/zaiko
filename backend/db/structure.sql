@@ -107,6 +107,42 @@ ALTER SEQUENCE public.code_values_id_seq OWNED BY public.code_values.id;
 
 
 --
+-- Name: inventory_count_lines; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.inventory_count_lines (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    inventory_count_id bigint NOT NULL,
+    stock_location_item_id bigint NOT NULL,
+    book_quantity numeric(12,3) NOT NULL,
+    counted_quantity numeric(12,3),
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT inventory_count_lines_counted_quantity_non_negative CHECK ((counted_quantity >= (0)::numeric))
+);
+
+
+--
+-- Name: inventory_count_lines_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.inventory_count_lines_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: inventory_count_lines_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.inventory_count_lines_id_seq OWNED BY public.inventory_count_lines.id;
+
+
+--
 -- Name: inventory_counts; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -122,7 +158,7 @@ CREATE TABLE public.inventory_counts (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     CONSTRAINT inventory_counts_confirmed_at_pair CHECK ((((status)::text = 'confirmed'::text) = (confirmed_at IS NOT NULL))),
-    CONSTRAINT inventory_counts_status_values CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'confirmed'::character varying])::text[])))
+    CONSTRAINT inventory_counts_status_values CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('confirmed'::character varying)::text])))
 );
 
 
@@ -484,6 +520,13 @@ ALTER TABLE ONLY public.code_values ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: inventory_count_lines id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_count_lines ALTER COLUMN id SET DEFAULT nextval('public.inventory_count_lines_id_seq'::regclass);
+
+
+--
 -- Name: inventory_counts id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -571,6 +614,14 @@ ALTER TABLE ONLY public.code_values
 
 
 --
+-- Name: inventory_count_lines inventory_count_lines_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_count_lines
+    ADD CONSTRAINT inventory_count_lines_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: inventory_counts inventory_counts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -651,6 +702,13 @@ ALTER TABLE ONLY public.suppliers
 
 
 --
+-- Name: idx_on_inventory_count_id_stock_location_item_id_4b0cd05d74; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_on_inventory_count_id_stock_location_item_id_4b0cd05d74 ON public.inventory_count_lines USING btree (inventory_count_id, stock_location_item_id);
+
+
+--
 -- Name: index_code_types_on_store_id_and_code; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -690,6 +748,13 @@ CREATE UNIQUE INDEX index_code_values_on_store_id_and_id ON public.code_values U
 --
 
 CREATE INDEX index_code_values_on_store_id_and_parent_id ON public.code_values USING btree (store_id, parent_id);
+
+
+--
+-- Name: index_inventory_count_lines_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_inventory_count_lines_on_store_id_and_id ON public.inventory_count_lines USING btree (store_id, id);
 
 
 --
@@ -905,6 +970,22 @@ ALTER TABLE ONLY public.code_types
 
 
 --
+-- Name: inventory_count_lines fk_rails_3b5528ecc9; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_count_lines
+    ADD CONSTRAINT fk_rails_3b5528ecc9 FOREIGN KEY (store_id, inventory_count_id) REFERENCES public.inventory_counts(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: inventory_count_lines fk_rails_3d86f2122d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_count_lines
+    ADD CONSTRAINT fk_rails_3d86f2122d FOREIGN KEY (store_id, stock_location_item_id) REFERENCES public.stock_location_items(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: supplier_items fk_rails_3fabde0b6e; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -918,6 +999,14 @@ ALTER TABLE ONLY public.supplier_items
 
 ALTER TABLE ONLY public.items
     ADD CONSTRAINT fk_rails_4913652980 FOREIGN KEY (store_id, item_category_id) REFERENCES public.item_categories(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: inventory_count_lines fk_rails_572de73f15; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_count_lines
+    ADD CONSTRAINT fk_rails_572de73f15 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
 
 
 --
@@ -1039,6 +1128,7 @@ ALTER TABLE ONLY public.supplier_items
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000014'),
 ('20261225000013'),
 ('20261225000012'),
 ('20261225000011'),
