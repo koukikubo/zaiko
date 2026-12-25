@@ -40,4 +40,30 @@ RSpec.describe SupplierItems::MakePrimary do
     expect { described_class.call(supplier_item: candidate) }.to raise_error(ActiveRecord::RecordInvalid)
     expect(old_primary.reload.is_primary).to be true
   end
+
+  context "2人が同時に切り替えたとき" do
+    self.use_transactional_tests = false
+
+    after { [ SupplierItem, Supplier, Item, ItemCategory, CodeValue, CodeType, Store ].each(&:delete_all) }
+
+    it "後の人は先の人の切り替えが終わるのを待ち、通常の仕入先は1件のまま" do
+      third = create(:supplier_item, store: old_primary.store, item: old_primary.item)
+      locked = Queue.new
+      first = Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          SupplierItem.transaction do
+            described_class.call(supplier_item: SupplierItem.find(candidate.id))
+            locked << true
+            wait_until_another_connection_is_blocked # 後の人が鍵を待ち始めるまで待つ
+          end
+        end
+      end
+      locked.pop
+
+      ActiveRecord::Base.connection_pool.with_connection { described_class.call(supplier_item: SupplierItem.find(third.id)) }
+
+      first.join
+      expect(SupplierItem.where(is_primary: true).pluck(:id)).to eq [ third.id ]
+    end
+  end
 end
