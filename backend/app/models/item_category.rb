@@ -19,9 +19,9 @@ class ItemCategory < ApplicationRecord
   # 階層が必ず1つずつ増えれば、循環は起きない。
   # そのため、自分を親にすることと、子を持つカテゴリを動かすこと（子の階層がずれる）を拒否する。
   def parent_must_keep_tree
+    errors.add(:parent, :has_children) if persisted? && parent_id_changed? && children.exists?
     return if parent.nil?
 
     errors.add(:parent, :invalid) if parent.store_id != store_id || (persisted? && parent_id == id)
-    errors.add(:parent, :has_children) if persisted? && parent_id_changed? && children.exists?
   end
 end

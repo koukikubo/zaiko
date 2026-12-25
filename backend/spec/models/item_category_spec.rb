@@ -24,6 +24,7 @@ RSpec.describe ItemCategory, type: :model do
 
     expect(error_kinds(large.tap { it.parent = large }, :parent)).to include(:invalid)
     expect(error_kinds(middle.tap { it.parent = another_large }, :parent)).to include(:has_children)
+    expect(error_kinds(middle.tap { it.parent = nil }, :parent)).to include(:has_children)
   end
 
   it "別の店舗のカテゴリを親にすると、バリデーションと DB の複合外部キーの両方で弾く" do
