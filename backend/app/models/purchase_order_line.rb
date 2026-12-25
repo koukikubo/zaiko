@@ -3,6 +3,8 @@ class PurchaseOrderLine < ApplicationRecord
   belongs_to :store
   belongs_to :purchase_order
   belongs_to :supplier_item
+  has_many :allocations, class_name: "PurchaseOrderAllocation", dependent: :restrict_with_exception,
+                         inverse_of: :purchase_order_line
 
   validates :supplier_item_id, uniqueness: { scope: :purchase_order_id }
   validates :quantity, :units_per_purchase_snapshot, numericality: { greater_than: 0, less_than: 10**9 }
