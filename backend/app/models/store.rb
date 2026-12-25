@@ -6,6 +6,7 @@ class Store < ApplicationRecord
   self.skip_time_zone_conversion_for_attributes = [ :business_day_start ]
 
   has_many :staffs, dependent: :restrict_with_exception
+  has_many :code_types, dependent: :restrict_with_exception
 
   validates :code, presence: true, length: { maximum: 30 }, uniqueness: true
   validates :name, presence: true, length: { maximum: 150 }
