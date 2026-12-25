@@ -81,6 +81,7 @@ erDiagram
     suppliers ||--o{ supplier_items : "取扱"
     items ||--o{ supplier_items : "仕入先"
     code_values ||--o{ supplier_items : "仕入単位"
+    staffs |o--o{ supplier_items : "単価を変えた人"
 
     stores {
         bigint id PK
@@ -178,6 +179,8 @@ erDiagram
         bigint purchase_unit_code_id FK "ケース・箱 など"
         decimal units_per_purchase "1仕入単位 = 在庫単位いくつ"
         decimal unit_price "現在の単価（税抜・仕入単位あたり）"
+        bigint price_updated_by_staff_id FK "単価を最後に変えた人"
+        datetime price_updated_at "単価を最後に変えた日時"
         boolean is_primary "商品ごとに1件だけ"
         boolean active
         int lock_version
