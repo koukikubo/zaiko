@@ -11,11 +11,19 @@ class CodeType < ApplicationRecord
   validates :description, length: { maximum: 200 }
   validates :system_reserved, :active, inclusion: { in: [ true, false ] }
   validate :reserved_code_must_not_change, on: :update
+  before_destroy :reserved_must_not_be_destroyed
 
   private
 
-  # プログラムがコードで見分けるので、システムで使う基本コードはコードを変えさせない
+  # プログラムがコードで見分けるので、システムで使う基本コードはコードの変更も削除もさせない
   def reserved_code_must_not_change
     errors.add(:code, :system_reserved) if system_reserved_was && code_changed?
+  end
+
+  def reserved_must_not_be_destroyed
+    return unless system_reserved_was
+
+    errors.add(:base, :system_reserved)
+    throw :abort
   end
 end
