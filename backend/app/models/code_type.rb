@@ -3,6 +3,7 @@ class CodeType < ApplicationRecord
   CODE_FORMAT = /\A[A-Z][A-Z0-9_]*\z/
 
   belongs_to :store
+  has_many :code_values, dependent: :restrict_with_exception
 
   validates :code, presence: true, length: { maximum: 30 }, format: { with: CODE_FORMAT },
                    uniqueness: { scope: :store_id }
