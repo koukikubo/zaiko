@@ -1,4 +1,5 @@
 # 受払台帳。在庫が増えた・減った記録を1行ずつ足していく。在庫数は、この表の数量の合計で求める。
+# 追記のみ。まちがいは行を直さず、打ち消す行（reversal）と正しい行（adjust）を足して直す。DB のトリガーでも守る。
 class InventoryLedgerEntry < ApplicationRecord
   TYPES = %w[receive return nightly_count loss transfer_out transfer_in adjust reversal].freeze
   # 理由が要る種類と、その理由を選ぶ基本コード
@@ -26,4 +27,6 @@ class InventoryLedgerEntry < ApplicationRecord
   validates :reverses_entry, absence: true, unless: -> { entry_type == "reversal" }
   validates :reason_code, presence: true, if: -> { REASONS.key?(entry_type) }
   REASONS.each { |type, code| validates :reason_code, code_value_type: code, if: -> { entry_type == type } }
+
+  def readonly? = persisted? || super
 end
