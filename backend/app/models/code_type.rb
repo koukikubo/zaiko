@@ -5,7 +5,13 @@ class CodeType < ApplicationRecord
   UNIT = "UNIT"
   LOCATION_TYPE = "LOCATION_TYPE"
   ORDER_METHOD = "ORDER_METHOD"
-  SYSTEM_NAMES = { UNIT => "単位区分", LOCATION_TYPE => "保管場所の種類", ORDER_METHOD => "発注方法" }.freeze
+  RECEIPT_DIFF = "RECEIPT_DIFF"
+  LOSS_REASON = "LOSS_REASON"
+  CORRECTION_REASON = "CORRECTION_REASON"
+  SYSTEM_NAMES = {
+    UNIT => "単位区分", LOCATION_TYPE => "保管場所の種類", ORDER_METHOD => "発注方法",
+    RECEIPT_DIFF => "検品の差異区分", LOSS_REASON => "ロス理由", CORRECTION_REASON => "訂正理由"
+  }.freeze
 
   belongs_to :store
   has_many :code_values, dependent: :restrict_with_exception
