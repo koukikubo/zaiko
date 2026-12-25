@@ -4,6 +4,14 @@ store = Store.find_or_create_by!(code: ENV.fetch("SEED_STORE_CODE", "asai")) do 
   new_store.name = ENV.fetch("SEED_STORE_NAME", "おおさか料理浅井")
 end
 
+# プログラムが使う基本コード。選択肢（kg・冷蔵庫など）は店ごとに違うので、管理者が画面で登録する
+CodeType::SYSTEM_NAMES.each do |code, name|
+  store.code_types.find_or_create_by!(code:) do |code_type|
+    code_type.name = name
+    code_type.system_reserved = true
+  end
+end
+
 # パスワードはコードに書かず、環境変数で渡す
 password = ENV["SEED_MANAGER_PASSWORD"]
 if password.blank?
