@@ -64,6 +64,49 @@ ALTER SEQUENCE public.code_types_id_seq OWNED BY public.code_types.id;
 
 
 --
+-- Name: code_values; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.code_values (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    code_type_id bigint NOT NULL,
+    parent_id bigint,
+    code character varying(5) NOT NULL,
+    name character varying(50) NOT NULL,
+    note character varying(100),
+    decimal_places smallint,
+    sort_order integer DEFAULT 0 NOT NULL,
+    system_key character varying(30),
+    system_reserved boolean DEFAULT false NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT code_values_code_format CHECK ((((code)::text ~ '^[0-9]{5}$'::text) AND ((code)::text <> '00000'::text))),
+    CONSTRAINT code_values_decimal_places_range CHECK (((decimal_places >= 0) AND (decimal_places <= 3)))
+);
+
+
+--
+-- Name: code_values_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.code_values_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: code_values_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.code_values_id_seq OWNED BY public.code_values.id;
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -159,6 +202,13 @@ ALTER TABLE ONLY public.code_types ALTER COLUMN id SET DEFAULT nextval('public.c
 
 
 --
+-- Name: code_values id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.code_values ALTER COLUMN id SET DEFAULT nextval('public.code_values_id_seq'::regclass);
+
+
+--
 -- Name: staffs id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -186,6 +236,14 @@ ALTER TABLE ONLY public.ar_internal_metadata
 
 ALTER TABLE ONLY public.code_types
     ADD CONSTRAINT code_types_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: code_values code_values_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.code_values
+    ADD CONSTRAINT code_values_pkey PRIMARY KEY (id);
 
 
 --
@@ -227,6 +285,34 @@ CREATE UNIQUE INDEX index_code_types_on_store_id_and_id ON public.code_types USI
 
 
 --
+-- Name: index_code_values_on_code_type_id_and_code; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_code_values_on_code_type_id_and_code ON public.code_values USING btree (code_type_id, code);
+
+
+--
+-- Name: index_code_values_on_code_type_id_and_system_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_code_values_on_code_type_id_and_system_key ON public.code_values USING btree (code_type_id, system_key) WHERE (system_key IS NOT NULL);
+
+
+--
+-- Name: index_code_values_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_code_values_on_store_id_and_id ON public.code_values USING btree (store_id, id);
+
+
+--
+-- Name: index_code_values_on_store_id_and_parent_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_code_values_on_store_id_and_parent_id ON public.code_values USING btree (store_id, parent_id);
+
+
+--
 -- Name: index_staffs_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -248,11 +334,35 @@ CREATE UNIQUE INDEX index_stores_on_code ON public.stores USING btree (code);
 
 
 --
+-- Name: code_values fk_rails_01682041cf; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.code_values
+    ADD CONSTRAINT fk_rails_01682041cf FOREIGN KEY (store_id, parent_id) REFERENCES public.code_values(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: code_values fk_rails_38d0cc233a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.code_values
+    ADD CONSTRAINT fk_rails_38d0cc233a FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: code_types fk_rails_395c9a7d01; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.code_types
     ADD CONSTRAINT fk_rails_395c9a7d01 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: code_values fk_rails_b2fb88fc11; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.code_values
+    ADD CONSTRAINT fk_rails_b2fb88fc11 FOREIGN KEY (store_id, code_type_id) REFERENCES public.code_types(store_id, id) ON DELETE RESTRICT;
 
 
 --
@@ -270,6 +380,7 @@ ALTER TABLE ONLY public.staffs
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000004'),
 ('20261225000003'),
 ('20261225000002'),
 ('20261225000001');
