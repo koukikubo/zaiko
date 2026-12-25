@@ -16,8 +16,7 @@ class CreateReceiptLines < ActiveRecord::Migration[8.1]
       t.index [ :store_id, :id ], unique: true
       t.index :receipt_id
       t.check_constraint "received_quantity >= 0", name: "receipt_lines_received_quantity_non_negative"
-      t.check_constraint "received_quantity = planned_quantity OR diff_code_id IS NOT NULL",
-                         name: "receipt_lines_diff_needs_reason"
+      t.check_constraint "received_quantity = planned_quantity OR diff_code_id IS NOT NULL", name: "receipt_lines_diff_needs_reason"
     end
 
     { receipts: :receipt_id, purchase_order_allocations: :purchase_order_allocation_id,
