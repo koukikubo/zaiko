@@ -12,4 +12,12 @@ class SupplierItem < ApplicationRecord
   validates :units_per_purchase, numericality: { greater_than: 0, less_than: 10**9 }
   validates :unit_price, numericality: { greater_than_or_equal_to: 0, less_than: 10**10 }
   validates :is_primary, :active, inclusion: { in: [ true, false ] }
+  validate :primary_must_be_active
+
+  private
+
+  # 通常の仕入先は発注で最初に選ばれるので、無効の仕入先を通常にしない
+  def primary_must_be_active
+    errors.add(:is_primary, :inactive) if is_primary? && !active?
+  end
 end
