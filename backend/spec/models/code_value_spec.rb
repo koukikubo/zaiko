@@ -27,6 +27,14 @@ RSpec.describe CodeValue, type: :model do
     expect(build(:code_value, code_type:, system_key: nil)).to be_valid
   end
 
+  it "孫の親は同じ基本コードの選択肢で、孫の下に孫は作れない" do
+    child = create(:code_value, code_type:)
+    grandchild = create(:code_value, code_type:, parent: child)
+
+    expect(error_kinds(build(:code_value, parent: child), :parent)).to include(:invalid)
+    expect(error_kinds(build(:code_value, code_type:, parent: grandchild), :parent)).to include(:too_deep)
+  end
+
   it "別の店舗の基本コードを指すと、DB の複合外部キーで弾く" do
     other_store_value = build(:code_value, code_type:, store: create(:store))
 
