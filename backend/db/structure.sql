@@ -182,6 +182,49 @@ ALTER SEQUENCE public.inventory_counts_id_seq OWNED BY public.inventory_counts.i
 
 
 --
+-- Name: inventory_ledger_entries; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.inventory_ledger_entries (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    business_date date NOT NULL,
+    item_id bigint NOT NULL,
+    stock_location_id bigint NOT NULL,
+    entry_type character varying(20) NOT NULL,
+    quantity numeric(12,3) NOT NULL,
+    unit_cost numeric(14,4) NOT NULL,
+    estimated boolean DEFAULT false NOT NULL,
+    operation_id uuid NOT NULL,
+    receipt_line_id bigint,
+    inventory_count_line_id bigint,
+    reason_code_id bigint,
+    reverses_entry_id bigint,
+    recorded_by_staff_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: inventory_ledger_entries_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.inventory_ledger_entries_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: inventory_ledger_entries_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.inventory_ledger_entries_id_seq OWNED BY public.inventory_ledger_entries.id;
+
+
+--
 -- Name: item_categories; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -731,6 +774,13 @@ ALTER TABLE ONLY public.inventory_counts ALTER COLUMN id SET DEFAULT nextval('pu
 
 
 --
+-- Name: inventory_ledger_entries id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_ledger_entries ALTER COLUMN id SET DEFAULT nextval('public.inventory_ledger_entries_id_seq'::regclass);
+
+
+--
 -- Name: item_categories id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -859,6 +909,14 @@ ALTER TABLE ONLY public.inventory_count_lines
 
 ALTER TABLE ONLY public.inventory_counts
     ADD CONSTRAINT inventory_counts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: inventory_ledger_entries inventory_ledger_entries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_ledger_entries
+    ADD CONSTRAINT inventory_ledger_entries_pkey PRIMARY KEY (id);
 
 
 --
@@ -1058,6 +1116,34 @@ CREATE UNIQUE INDEX index_inventory_counts_on_store_id_and_id ON public.inventor
 
 
 --
+-- Name: index_inventory_ledger_entries_on_operation_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_inventory_ledger_entries_on_operation_id ON public.inventory_ledger_entries USING btree (operation_id);
+
+
+--
+-- Name: index_inventory_ledger_entries_on_reverses_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_inventory_ledger_entries_on_reverses_entry_id ON public.inventory_ledger_entries USING btree (reverses_entry_id) WHERE (reverses_entry_id IS NOT NULL);
+
+
+--
+-- Name: index_inventory_ledger_entries_on_store_id_and_business_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_inventory_ledger_entries_on_store_id_and_business_date ON public.inventory_ledger_entries USING btree (store_id, business_date);
+
+
+--
+-- Name: index_inventory_ledger_entries_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_inventory_ledger_entries_on_store_id_and_id ON public.inventory_ledger_entries USING btree (store_id, id);
+
+
+--
 -- Name: index_item_categories_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1090,6 +1176,27 @@ CREATE UNIQUE INDEX index_items_on_store_id_and_id ON public.items USING btree (
 --
 
 CREATE INDEX index_items_on_store_id_and_name_kana ON public.items USING btree (store_id, name_kana);
+
+
+--
+-- Name: index_ledger_on_nightly_count_once; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ledger_on_nightly_count_once ON public.inventory_ledger_entries USING btree (inventory_count_line_id) WHERE ((inventory_count_line_id IS NOT NULL) AND ((entry_type)::text = 'nightly_count'::text));
+
+
+--
+-- Name: index_ledger_on_receive_once; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ledger_on_receive_once ON public.inventory_ledger_entries USING btree (receipt_line_id, entry_type) WHERE ((receipt_line_id IS NOT NULL) AND ((entry_type)::text = 'receive'::text));
+
+
+--
+-- Name: index_ledger_on_stock_and_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_ledger_on_stock_and_date ON public.inventory_ledger_entries USING btree (store_id, item_id, stock_location_id, business_date);
 
 
 --
@@ -1301,6 +1408,14 @@ ALTER TABLE ONLY public.inventory_counts
 
 
 --
+-- Name: inventory_ledger_entries fk_rails_0fcee43975; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_ledger_entries
+    ADD CONSTRAINT fk_rails_0fcee43975 FOREIGN KEY (store_id, reason_code_id) REFERENCES public.code_values(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: supplier_items fk_rails_124830f13c; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1397,6 +1512,14 @@ ALTER TABLE ONLY public.inventory_count_lines
 
 
 --
+-- Name: inventory_ledger_entries fk_rails_3bebe87b52; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_ledger_entries
+    ADD CONSTRAINT fk_rails_3bebe87b52 FOREIGN KEY (store_id, receipt_line_id) REFERENCES public.receipt_lines(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: inventory_count_lines fk_rails_3d86f2122d; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1426,6 +1549,14 @@ ALTER TABLE ONLY public.items
 
 ALTER TABLE ONLY public.receipts
     ADD CONSTRAINT fk_rails_49e9dc7448 FOREIGN KEY (store_id, supplier_id) REFERENCES public.suppliers(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: inventory_ledger_entries fk_rails_52e774e2c5; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_ledger_entries
+    ADD CONSTRAINT fk_rails_52e774e2c5 FOREIGN KEY (store_id, recorded_by_staff_id) REFERENCES public.staffs(store_id, id) ON DELETE RESTRICT;
 
 
 --
@@ -1477,6 +1608,14 @@ ALTER TABLE ONLY public.stock_location_items
 
 
 --
+-- Name: inventory_ledger_entries fk_rails_8a3824476c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_ledger_entries
+    ADD CONSTRAINT fk_rails_8a3824476c FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: suppliers fk_rails_8c4145bce6; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1517,6 +1656,14 @@ ALTER TABLE ONLY public.receipt_lines
 
 
 --
+-- Name: inventory_ledger_entries fk_rails_aa7836a62d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_ledger_entries
+    ADD CONSTRAINT fk_rails_aa7836a62d FOREIGN KEY (store_id, stock_location_id) REFERENCES public.stock_locations(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: code_values fk_rails_b2fb88fc11; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1530,6 +1677,14 @@ ALTER TABLE ONLY public.code_values
 
 ALTER TABLE ONLY public.purchase_orders
     ADD CONSTRAINT fk_rails_b409551355 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: inventory_ledger_entries fk_rails_b4a3efa7bb; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_ledger_entries
+    ADD CONSTRAINT fk_rails_b4a3efa7bb FOREIGN KEY (store_id, inventory_count_line_id) REFERENCES public.inventory_count_lines(store_id, id) ON DELETE RESTRICT;
 
 
 --
@@ -1562,6 +1717,14 @@ ALTER TABLE ONLY public.purchase_order_lines
 
 ALTER TABLE ONLY public.supplier_items
     ADD CONSTRAINT fk_rails_ce5db305a8 FOREIGN KEY (store_id, purchase_unit_code_id) REFERENCES public.code_values(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: inventory_ledger_entries fk_rails_d07f81bc07; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_ledger_entries
+    ADD CONSTRAINT fk_rails_d07f81bc07 FOREIGN KEY (store_id, item_id) REFERENCES public.items(store_id, id) ON DELETE RESTRICT;
 
 
 --
@@ -1613,6 +1776,14 @@ ALTER TABLE ONLY public.inventory_counts
 
 
 --
+-- Name: inventory_ledger_entries fk_rails_f819d61aa3; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inventory_ledger_entries
+    ADD CONSTRAINT fk_rails_f819d61aa3 FOREIGN KEY (store_id, reverses_entry_id) REFERENCES public.inventory_ledger_entries(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: stock_locations fk_rails_f95016f314; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1643,6 +1814,7 @@ ALTER TABLE ONLY public.receipt_lines
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000020'),
 ('20261225000019'),
 ('20261225000018'),
 ('20261225000017'),
