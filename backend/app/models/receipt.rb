@@ -4,6 +4,7 @@ class Receipt < ApplicationRecord
   belongs_to :purchase_order, optional: true
   belongs_to :supplier
   belongs_to :completed_by, class_name: "Staff", foreign_key: :completed_by_staff_id, optional: true, inverse_of: false
+  has_many :lines, class_name: "ReceiptLine", dependent: :restrict_with_exception, inverse_of: :receipt
 
   enum :status, { sorting: "sorting", completed: "completed" }, validate: true
 
