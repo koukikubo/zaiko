@@ -259,6 +259,7 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 | `lock_version` | — | integer | 不可 | 0 | — |
 
 - UNIQUE(`store_id`, `id`)
+- UNIQUE(`supplier_id`, `business_date`) WHERE `status <> 'cancelled'`（1つの仕入先へは1業務日付に1枚まで。二重保存を防ぐ。出し直すときは、先の発注書を取り消してから作る）
 - INDEX(`store_id`, `delivery_date`, `status`)（朝の「届く予定」の一覧と、夜の在庫チェックの前に「届く日を過ぎて仕分けが済んでいない発注書」があるかの確認）
 
 ### 6.4 `purchase_order_lines`（発注明細）
