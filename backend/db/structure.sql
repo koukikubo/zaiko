@@ -107,6 +107,44 @@ ALTER SEQUENCE public.code_values_id_seq OWNED BY public.code_values.id;
 
 
 --
+-- Name: item_categories; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.item_categories (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    parent_id bigint,
+    depth smallint NOT NULL,
+    name character varying(50) NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT item_categories_depth_range CHECK (((depth >= 1) AND (depth <= 3))),
+    CONSTRAINT item_categories_root_has_no_parent CHECK (((depth = 1) = (parent_id IS NULL)))
+);
+
+
+--
+-- Name: item_categories_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.item_categories_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: item_categories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.item_categories_id_seq OWNED BY public.item_categories.id;
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -245,6 +283,13 @@ ALTER TABLE ONLY public.code_values ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: item_categories id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.item_categories ALTER COLUMN id SET DEFAULT nextval('public.item_categories_id_seq'::regclass);
+
+
+--
 -- Name: staffs id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -287,6 +332,14 @@ ALTER TABLE ONLY public.code_types
 
 ALTER TABLE ONLY public.code_values
     ADD CONSTRAINT code_values_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: item_categories item_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.item_categories
+    ADD CONSTRAINT item_categories_pkey PRIMARY KEY (id);
 
 
 --
@@ -364,6 +417,20 @@ CREATE INDEX index_code_values_on_store_id_and_parent_id ON public.code_values U
 
 
 --
+-- Name: index_item_categories_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_item_categories_on_store_id_and_id ON public.item_categories USING btree (store_id, id);
+
+
+--
+-- Name: index_item_categories_on_store_id_and_parent_id_and_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_item_categories_on_store_id_and_parent_id_and_name ON public.item_categories USING btree (store_id, parent_id, name) NULLS NOT DISTINCT;
+
+
+--
 -- Name: index_staffs_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -404,6 +471,22 @@ CREATE UNIQUE INDEX index_stores_on_code ON public.stores USING btree (code);
 
 ALTER TABLE ONLY public.code_values
     ADD CONSTRAINT fk_rails_01682041cf FOREIGN KEY (store_id, parent_id) REFERENCES public.code_values(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: item_categories fk_rails_0b53e635de; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.item_categories
+    ADD CONSTRAINT fk_rails_0b53e635de FOREIGN KEY (store_id, parent_id) REFERENCES public.item_categories(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: item_categories fk_rails_329be1a3b0; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.item_categories
+    ADD CONSTRAINT fk_rails_329be1a3b0 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
 
 
 --
@@ -461,6 +544,7 @@ ALTER TABLE ONLY public.stock_locations
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000006'),
 ('20261225000005'),
 ('20261225000004'),
 ('20261225000003'),

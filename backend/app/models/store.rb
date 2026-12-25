@@ -7,6 +7,7 @@ class Store < ApplicationRecord
 
   has_many :staffs, dependent: :restrict_with_exception
   has_many :code_types, dependent: :restrict_with_exception
+  has_many :item_categories, dependent: :restrict_with_exception
   has_many :stock_locations, dependent: :restrict_with_exception
 
   validates :code, presence: true, length: { maximum: 30 }, uniqueness: true
