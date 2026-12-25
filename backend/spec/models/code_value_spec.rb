@@ -27,6 +27,23 @@ RSpec.describe CodeValue, type: :model do
     expect(build(:code_value, code_type:, system_key: nil)).to be_valid
   end
 
+  it "孫の親は同じ基本コードの選択肢で、孫の下に孫は作れない" do
+    child = create(:code_value, code_type:)
+    grandchild = create(:code_value, code_type:, parent: child)
+
+    expect(error_kinds(build(:code_value, parent: child), :parent)).to include(:invalid)
+    expect(error_kinds(build(:code_value, code_type:, parent: grandchild), :parent)).to include(:too_deep)
+  end
+
+  it "子を持つ選択肢は孫にできず、基本コードは後から変えられない" do
+    parent = create(:code_value, code_type:)
+    create(:code_value, code_type:, parent:)
+    other_root = create(:code_value, code_type:)
+
+    expect(error_kinds(parent.tap { it.parent = other_root }, :parent)).to include(:too_deep)
+    expect(error_kinds(other_root.tap { it.code_type = create(:code_type) }, :code_type)).to include(:immutable)
+  end
+
   it "別の店舗の基本コードを指すと、DB の複合外部キーで弾く" do
     other_store_value = build(:code_value, code_type:, store: create(:store))
 
