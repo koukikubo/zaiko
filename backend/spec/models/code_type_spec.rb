@@ -27,4 +27,11 @@ RSpec.describe CodeType, type: :model do
     expect(error_kinds(code_type.tap { it.code = "UNIT2" }, :code)).to include(:system_reserved)
     expect(code_type.reload.tap { it.name = "単位" }).to be_valid
   end
+
+  it "システムで使う基本コードは削除できない" do
+    code_type = create(:code_type, system_reserved: true)
+
+    expect { code_type.destroy! }.to raise_error(ActiveRecord::RecordNotDestroyed)
+    expect(CodeType.exists?(code_type.id)).to be true
+  end
 end
