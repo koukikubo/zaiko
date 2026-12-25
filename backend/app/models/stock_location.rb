@@ -2,6 +2,7 @@
 class StockLocation < ApplicationRecord
   belongs_to :store
   belongs_to :location_type, class_name: "CodeValue", foreign_key: :location_type_code_id, inverse_of: false
+  has_many :stock_location_items, dependent: :restrict_with_exception
 
   validates :location_type, code_value_type: CodeType::LOCATION_TYPE
   validates :name, presence: true, length: { maximum: 50 }, uniqueness: { scope: :store_id }
