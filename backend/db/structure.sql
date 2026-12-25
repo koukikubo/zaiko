@@ -27,6 +27,43 @@ CREATE TABLE public.ar_internal_metadata (
 
 
 --
+-- Name: code_types; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.code_types (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    code character varying(30) NOT NULL,
+    name character varying(50) NOT NULL,
+    description character varying(200),
+    system_reserved boolean DEFAULT false NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT code_types_code_format CHECK (((code)::text ~ '^[A-Z][A-Z0-9_]*$'::text))
+);
+
+
+--
+-- Name: code_types_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.code_types_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: code_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.code_types_id_seq OWNED BY public.code_types.id;
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -50,7 +87,7 @@ CREATE TABLE public.staffs (
     lock_version integer DEFAULT 0 NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT staffs_role_values CHECK (((role)::text = ANY ((ARRAY['manager'::character varying, 'staff'::character varying])::text[])))
+    CONSTRAINT staffs_role_values CHECK (((role)::text = ANY (ARRAY[('manager'::character varying)::text, ('staff'::character varying)::text])))
 );
 
 
@@ -115,6 +152,13 @@ ALTER SEQUENCE public.stores_id_seq OWNED BY public.stores.id;
 
 
 --
+-- Name: code_types id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.code_types ALTER COLUMN id SET DEFAULT nextval('public.code_types_id_seq'::regclass);
+
+
+--
 -- Name: staffs id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -134,6 +178,14 @@ ALTER TABLE ONLY public.stores ALTER COLUMN id SET DEFAULT nextval('public.store
 
 ALTER TABLE ONLY public.ar_internal_metadata
     ADD CONSTRAINT ar_internal_metadata_pkey PRIMARY KEY (key);
+
+
+--
+-- Name: code_types code_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.code_types
+    ADD CONSTRAINT code_types_pkey PRIMARY KEY (id);
 
 
 --
@@ -161,6 +213,20 @@ ALTER TABLE ONLY public.stores
 
 
 --
+-- Name: index_code_types_on_store_id_and_code; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_code_types_on_store_id_and_code ON public.code_types USING btree (store_id, code);
+
+
+--
+-- Name: index_code_types_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_code_types_on_store_id_and_id ON public.code_types USING btree (store_id, id);
+
+
+--
 -- Name: index_staffs_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -182,6 +248,14 @@ CREATE UNIQUE INDEX index_stores_on_code ON public.stores USING btree (code);
 
 
 --
+-- Name: code_types fk_rails_395c9a7d01; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.code_types
+    ADD CONSTRAINT fk_rails_395c9a7d01 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: staffs fk_rails_e54d5e1108; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -196,6 +270,7 @@ ALTER TABLE ONLY public.staffs
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000003'),
 ('20261225000002'),
 ('20261225000001');
 
