@@ -347,6 +347,45 @@ ALTER SEQUENCE public.stores_id_seq OWNED BY public.stores.id;
 
 
 --
+-- Name: suppliers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.suppliers (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    name character varying(100) NOT NULL,
+    name_kana character varying(200) NOT NULL,
+    addressee character varying(100) NOT NULL,
+    order_method_code_id bigint,
+    fax_number character varying(20),
+    phone_number character varying(20),
+    active boolean DEFAULT true NOT NULL,
+    lock_version integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: suppliers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.suppliers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: suppliers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.suppliers_id_seq OWNED BY public.suppliers.id;
+
+
+--
 -- Name: code_types id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -400,6 +439,13 @@ ALTER TABLE ONLY public.stock_locations ALTER COLUMN id SET DEFAULT nextval('pub
 --
 
 ALTER TABLE ONLY public.stores ALTER COLUMN id SET DEFAULT nextval('public.stores_id_seq'::regclass);
+
+
+--
+-- Name: suppliers id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suppliers ALTER COLUMN id SET DEFAULT nextval('public.suppliers_id_seq'::regclass);
 
 
 --
@@ -480,6 +526,14 @@ ALTER TABLE ONLY public.stock_locations
 
 ALTER TABLE ONLY public.stores
     ADD CONSTRAINT stores_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: suppliers suppliers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suppliers
+    ADD CONSTRAINT suppliers_pkey PRIMARY KEY (id);
 
 
 --
@@ -616,6 +670,20 @@ CREATE UNIQUE INDEX index_stores_on_code ON public.stores USING btree (code);
 
 
 --
+-- Name: index_suppliers_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_suppliers_on_store_id_and_id ON public.suppliers USING btree (store_id, id);
+
+
+--
+-- Name: index_suppliers_on_store_id_and_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_suppliers_on_store_id_and_name ON public.suppliers USING btree (store_id, name);
+
+
+--
 -- Name: code_values fk_rails_01682041cf; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -637,6 +705,14 @@ ALTER TABLE ONLY public.item_categories
 
 ALTER TABLE ONLY public.item_categories
     ADD CONSTRAINT fk_rails_329be1a3b0 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: suppliers fk_rails_3442a4f2fe; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suppliers
+    ADD CONSTRAINT fk_rails_3442a4f2fe FOREIGN KEY (store_id, order_method_code_id) REFERENCES public.code_values(store_id, id) ON DELETE RESTRICT;
 
 
 --
@@ -669,6 +745,14 @@ ALTER TABLE ONLY public.items
 
 ALTER TABLE ONLY public.stock_location_items
     ADD CONSTRAINT fk_rails_7921c5660a FOREIGN KEY (store_id, stock_location_id) REFERENCES public.stock_locations(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: suppliers fk_rails_8c4145bce6; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.suppliers
+    ADD CONSTRAINT fk_rails_8c4145bce6 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
 
 
 --
@@ -742,6 +826,7 @@ ALTER TABLE ONLY public.stock_locations
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000009'),
 ('20261225000008'),
 ('20261225000007'),
 ('20261225000006'),
