@@ -45,11 +45,11 @@ module Receipts
 
     def record(line, shared)
       supplier_item = line.supplier_item
-      price = SupplierItems::ResolveUnitPrice.call(supplier_item:, entered_price: line.unit_price, staff: @staff)
-      line.update!(unit_price: price)
+      unit_price = SupplierItems::ResolveUnitPrice.call(supplier_item:, entered_price: line.unit_price, staff: @staff)
+      line.update!(unit_price:)
       InventoryLedgerEntry.create!(**shared, entry_type: "receive", receipt_line: line, item_id: supplier_item.item_id,
                                              stock_location_id: line.stock_location_id, quantity: line.received_quantity,
-                                             unit_cost: (price / supplier_item.units_per_purchase).round(4))
+                                             unit_cost: supplier_item.cost_per_base_unit)
     end
   end
 end
