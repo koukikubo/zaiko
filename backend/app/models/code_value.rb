@@ -16,6 +16,7 @@ class CodeValue < ApplicationRecord
   validates :system_key, length: { maximum: 30 }, uniqueness: { scope: :code_type_id }, allow_nil: true
   validates :system_reserved, :active, inclusion: { in: [ true, false ] }
   validate :parent_must_be_child_of_same_type
+  validate :code_type_must_not_change, on: :update
 
   private
 
@@ -24,6 +25,12 @@ class CodeValue < ApplicationRecord
     return if parent.nil?
 
     errors.add(:parent, :invalid) if parent.code_type_id != code_type_id
-    errors.add(:parent, :too_deep) if parent.parent_id.present?
+    # 親が孫になる・子を持つ選択肢が孫になる、のどちらも3段になるので拒否する
+    errors.add(:parent, :too_deep) if parent.parent_id.present? || children.exists?
+  end
+
+  # 番号は基本コードの中で一意で、子と孫も同じ基本コードに属するため、後から変えさせない
+  def code_type_must_not_change
+    errors.add(:code_type, :immutable) if code_type_id_changed?
   end
 end
