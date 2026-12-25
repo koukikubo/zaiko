@@ -14,12 +14,14 @@ module SupplierItems
     def call
       SupplierItem.transaction do
         @supplier_item.item.lock!
-        # 鍵をかけた後の状態で確かめる（鍵の前に読んだ値は使わない）
-        next @supplier_item if SupplierItem.exists?(id: @supplier_item.id, is_primary: true)
+        # 鍵をかけた後に DB から読み直して確かめる（渡された行の値は古いかもしれない）
+        current = SupplierItem.find(@supplier_item.id)
+        next current if current.is_primary?
+        raise ActiveRecord::StaleObjectError.new(@supplier_item, "update") if current.lock_version != @supplier_item.lock_version
 
         clear_current_primary
-        @supplier_item.update!(is_primary: true)
-        @supplier_item
+        current.update!(is_primary: true)
+        current
       end
     end
 

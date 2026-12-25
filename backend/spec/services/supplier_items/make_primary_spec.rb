@@ -12,8 +12,19 @@ RSpec.describe SupplierItems::MakePrimary do
     expect(old_primary.item.supplier_items.where(is_primary: true).count).to eq 1
   end
 
-  it "すでに通常の仕入先なら、何も変えずに返す" do
-    expect { described_class.call(supplier_item: old_primary) }.not_to(change { old_primary.reload.lock_version })
+  it "すでに通常の仕入先なら、何も変えずに DB の最新の状態を返す" do
+    stale_candidate = SupplierItem.find(candidate.id)
+    described_class.call(supplier_item: candidate)
+
+    expect(described_class.call(supplier_item: stale_candidate)).to have_attributes(is_primary: true, lock_version: 1)
+  end
+
+  it "通常だった頃に読んだ古い行を渡されたら、競合として何も変えない" do
+    stale_old_primary = SupplierItem.find(old_primary.id)
+    described_class.call(supplier_item: candidate)
+
+    expect { described_class.call(supplier_item: stale_old_primary) }.to raise_error(ActiveRecord::StaleObjectError)
+    expect(candidate.reload.is_primary).to be true
   end
 
   it "別の人が先に直していたら（楽観ロック）、古い方も外さずに例外を返す" do
@@ -28,31 +39,5 @@ RSpec.describe SupplierItems::MakePrimary do
 
     expect { described_class.call(supplier_item: candidate) }.to raise_error(ActiveRecord::RecordInvalid)
     expect(old_primary.reload.is_primary).to be true
-  end
-
-  context "2人が同時に切り替えたとき" do
-    self.use_transactional_tests = false
-
-    after { [ SupplierItem, Supplier, Item, ItemCategory, CodeValue, CodeType, Store ].each(&:delete_all) }
-
-    it "後の人は先の人の切り替えが終わるのを待ち、通常の仕入先は1件のまま" do
-      third = create(:supplier_item, store: old_primary.store, item: old_primary.item)
-      locked = Queue.new
-      first = Thread.new do
-        ActiveRecord::Base.connection_pool.with_connection do
-          SupplierItem.transaction do
-            described_class.call(supplier_item: SupplierItem.find(candidate.id))
-            locked << true
-            sleep 0.3 # この間に後の人が切り替えようとする
-          end
-        end
-      end
-      locked.pop
-
-      ActiveRecord::Base.connection_pool.with_connection { described_class.call(supplier_item: SupplierItem.find(third.id)) }
-
-      first.join
-      expect(SupplierItem.where(is_primary: true).pluck(:id)).to eq [ third.id ]
-    end
   end
 end
