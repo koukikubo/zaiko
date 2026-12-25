@@ -15,7 +15,7 @@ module Receipts
 
     # 完了した検品を返す。画面で開いた後に検品が変わっていたら StaleObjectError を投げる。
     def call
-      raise ServiceError::Forbidden unless @staff.active? && @staff.store_id == @given.store_id
+      raise ServiceError::Forbidden unless @staff.works_at?(@given.store_id)
 
       Receipt.transaction do
         store = Store.lock.find(@given.store_id)

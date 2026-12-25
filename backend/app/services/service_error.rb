@@ -2,4 +2,14 @@
 module ServiceError
   class Forbidden < StandardError; end # 403 forbidden
   class Conflict < StandardError; end  # 409 conflict（状態の競合）
+
+  # 422 precondition_failed。残っているもの（PendingDeliveries::Result など）を details で返す
+  class PreconditionFailed < StandardError
+    attr_reader :details
+
+    def initialize(details)
+      @details = details
+      super("前提が満たされていません")
+    end
+  end
 end

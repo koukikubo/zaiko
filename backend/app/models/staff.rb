@@ -10,4 +10,7 @@ class Staff < ApplicationRecord
   validates :name, presence: true, length: { maximum: 50 }, uniqueness: { scope: :store_id }
   validates :name_kana, presence: true, length: { maximum: 100 }
   validates :active, inclusion: { in: [ true, false ] }
+
+  # その店舗で記録してよい、有効なスタッフか
+  def works_at?(store_id) = active? && self.store_id == store_id
 end
