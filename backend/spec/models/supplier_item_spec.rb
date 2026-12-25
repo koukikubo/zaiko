@@ -40,4 +40,23 @@ RSpec.describe SupplierItem, type: :model do
     other_store = build(:supplier_item, supplier: create(:supplier))
     expect { other_store.save!(validate: false) }.to raise_error(ActiveRecord::InvalidForeignKey)
   end
+
+  it "単価を変えると人と日時が残り、同じ単価なら前の記録を変えない" do
+    first, second = create_list(:staff, 2, store: existing.store)
+    existing.tap { it.change_unit_price("120", staff: first) }.save!
+    existing.tap { it.change_unit_price("120.00", staff: second) }.save!
+
+    expect(existing.reload).to have_attributes(price_updated_by: first, price_updated_at: be_within(1.minute).of(Time.current))
+  end
+
+  it "変えた人を残さずに単価だけを変えると弾く" do
+    expect(error_kinds(existing.tap { it.unit_price = 120 }, :unit_price)).to include(:recorder_required)
+    expect(error_kinds(existing.tap { it.change_unit_price(130, staff: nil) }, :unit_price)).to include(:recorder_required)
+  end
+
+  it "別の店舗のスタッフを単価を変えた人にすると、DB の複合外部キーで弾く" do
+    existing.change_unit_price(120, staff: create(:staff))
+
+    expect { existing.save! }.to raise_error(ActiveRecord::InvalidForeignKey)
+  end
 end
