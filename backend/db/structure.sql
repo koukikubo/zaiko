@@ -322,6 +322,7 @@ CREATE TABLE public.stores (
     lock_version integer DEFAULT 0 NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT stores_closed_wdays_not_all CHECK ((NOT (closed_wdays @> ARRAY[0, 1, 2, 3, 4, 5, 6]))),
     CONSTRAINT stores_closed_wdays_range CHECK ((closed_wdays <@ ARRAY[0, 1, 2, 3, 4, 5, 6])),
     CONSTRAINT stores_decimal_places_range CHECK (((decimal_places >= 0) AND (decimal_places <= 3)))
 );
@@ -946,6 +947,7 @@ ALTER TABLE ONLY public.supplier_items
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000012'),
 ('20261225000011'),
 ('20261225000010'),
 ('20261225000009'),

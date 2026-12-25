@@ -52,7 +52,7 @@
 | `name` | 店舗名 | string(150) | 不可 | — | — |
 | `time_zone` | タイムゾーン | string(50) | 不可 | `'Asia/Tokyo'` | — |
 | `business_day_start` | 営業日の区切り | time | 不可 | `'04:00'` | この時刻より前の記録は前日の業務 |
-| `closed_wdays` | 定休日 | integer[] | 不可 | `'{0}'` | 曜日の番号の配列（0 ＝ 日曜）。CHECK 各要素が 0〜6 |
+| `closed_wdays` | 定休日 | integer[] | 不可 | `'{0}'` | 曜日の番号の配列（0 ＝ 日曜）。CHECK 各要素が 0〜6。CHECK 7曜日すべてにはできない（届く日が決まらないため） |
 | `decimal_enabled` | 小数を使うか | boolean | 不可 | true | — |
 | `decimal_places` | 既定の小数の桁 | smallint | 不可 | 2 | CHECK 0〜3 |
 | `active` | 有効 | boolean | 不可 | true | — |
