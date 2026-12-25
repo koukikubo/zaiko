@@ -17,6 +17,12 @@ RSpec.describe ReceiptLine, type: :model do
     expect(line.tap { it.diff_code = reason("RECEIPT_DIFF") }).to be_valid
   end
 
+  it "別の発注書の振り分け予定や、予定と違う商品は弾く" do
+    line.purchase_order_allocation = create(:purchase_order_allocation, store: line.store)
+    expect(error_kinds(line, :purchase_order_allocation)).to include(:wrong_order)
+    expect(error_kinds(line, :supplier_item)).to include(:wrong_item)
+  end
+
   it "同じ振り分け予定の2行目は、バリデーションと DB の一意制約の両方で弾く" do
     duplicate = build(:receipt_line, line.slice(:store, :receipt, :purchase_order_allocation))
 
