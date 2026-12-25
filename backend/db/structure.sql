@@ -10,6 +10,19 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
+--
+-- Name: forbid_ledger_change(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.forbid_ledger_change() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  RAISE EXCEPTION 'inventory_ledger_entries is append-only';
+END
+$$;
+
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -203,13 +216,13 @@ CREATE TABLE public.inventory_ledger_entries (
     recorded_by_staff_id bigint NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     CONSTRAINT ledger_count_needs_count_line CHECK ((((entry_type)::text <> 'nightly_count'::text) OR (inventory_count_line_id IS NOT NULL))),
-    CONSTRAINT ledger_in_is_positive CHECK ((((entry_type)::text <> ALL ((ARRAY['receive'::character varying, 'transfer_in'::character varying])::text[])) OR (quantity > (0)::numeric))),
-    CONSTRAINT ledger_needs_reason CHECK ((((entry_type)::text <> ALL ((ARRAY['loss'::character varying, 'return'::character varying, 'adjust'::character varying, 'reversal'::character varying])::text[])) OR (reason_code_id IS NOT NULL))),
-    CONSTRAINT ledger_out_is_negative CHECK ((((entry_type)::text <> ALL ((ARRAY['loss'::character varying, 'return'::character varying, 'transfer_out'::character varying])::text[])) OR (quantity < (0)::numeric))),
+    CONSTRAINT ledger_in_is_positive CHECK ((((entry_type)::text <> ALL (ARRAY[('receive'::character varying)::text, ('transfer_in'::character varying)::text])) OR (quantity > (0)::numeric))),
+    CONSTRAINT ledger_needs_reason CHECK ((((entry_type)::text <> ALL (ARRAY[('loss'::character varying)::text, ('return'::character varying)::text, ('adjust'::character varying)::text, ('reversal'::character varying)::text])) OR (reason_code_id IS NOT NULL))),
+    CONSTRAINT ledger_out_is_negative CHECK ((((entry_type)::text <> ALL (ARRAY[('loss'::character varying)::text, ('return'::character varying)::text, ('transfer_out'::character varying)::text])) OR (quantity < (0)::numeric))),
     CONSTRAINT ledger_quantity_not_zero CHECK ((quantity <> (0)::numeric)),
     CONSTRAINT ledger_receive_needs_receipt_line CHECK ((((entry_type)::text <> 'receive'::text) OR (receipt_line_id IS NOT NULL))),
     CONSTRAINT ledger_reversal_pair CHECK ((((entry_type)::text = 'reversal'::text) = (reverses_entry_id IS NOT NULL))),
-    CONSTRAINT ledger_type_values CHECK (((entry_type)::text = ANY ((ARRAY['receive'::character varying, 'return'::character varying, 'nightly_count'::character varying, 'loss'::character varying, 'transfer_out'::character varying, 'transfer_in'::character varying, 'adjust'::character varying, 'reversal'::character varying])::text[])))
+    CONSTRAINT ledger_type_values CHECK (((entry_type)::text = ANY (ARRAY[('receive'::character varying)::text, ('return'::character varying)::text, ('nightly_count'::character varying)::text, ('loss'::character varying)::text, ('transfer_out'::character varying)::text, ('transfer_in'::character varying)::text, ('adjust'::character varying)::text, ('reversal'::character varying)::text])))
 );
 
 
@@ -1376,6 +1389,13 @@ CREATE UNIQUE INDEX index_suppliers_on_store_id_and_name ON public.suppliers USI
 
 
 --
+-- Name: inventory_ledger_entries inventory_ledger_entries_append_only; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER inventory_ledger_entries_append_only BEFORE DELETE OR UPDATE ON public.inventory_ledger_entries FOR EACH ROW EXECUTE FUNCTION public.forbid_ledger_change();
+
+
+--
 -- Name: code_values fk_rails_01682041cf; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1822,6 +1842,7 @@ ALTER TABLE ONLY public.receipt_lines
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000022'),
 ('20261225000021'),
 ('20261225000020'),
 ('20261225000019'),
