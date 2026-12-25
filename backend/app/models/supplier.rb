@@ -3,6 +3,7 @@ class Supplier < ApplicationRecord
   PHONE_FORMAT = /\A[0-9+\-() ]+\z/
 
   belongs_to :store
+  has_many :supplier_items, dependent: :restrict_with_exception
   belongs_to :order_method, class_name: "CodeValue", foreign_key: :order_method_code_id, optional: true,
                             inverse_of: false
 

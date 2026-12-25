@@ -347,6 +347,47 @@ ALTER SEQUENCE public.stores_id_seq OWNED BY public.stores.id;
 
 
 --
+-- Name: supplier_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.supplier_items (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    supplier_id bigint NOT NULL,
+    item_id bigint NOT NULL,
+    purchase_unit_code_id bigint NOT NULL,
+    units_per_purchase numeric(12,3) DEFAULT 1.0 NOT NULL,
+    unit_price numeric(12,2) DEFAULT 0.0 NOT NULL,
+    is_primary boolean DEFAULT false NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    lock_version integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT supplier_items_unit_price_non_negative CHECK ((unit_price >= (0)::numeric)),
+    CONSTRAINT supplier_items_units_per_purchase_positive CHECK ((units_per_purchase > (0)::numeric))
+);
+
+
+--
+-- Name: supplier_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.supplier_items_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: supplier_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.supplier_items_id_seq OWNED BY public.supplier_items.id;
+
+
+--
 -- Name: suppliers; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -442,6 +483,13 @@ ALTER TABLE ONLY public.stores ALTER COLUMN id SET DEFAULT nextval('public.store
 
 
 --
+-- Name: supplier_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.supplier_items ALTER COLUMN id SET DEFAULT nextval('public.supplier_items_id_seq'::regclass);
+
+
+--
 -- Name: suppliers id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -526,6 +574,14 @@ ALTER TABLE ONLY public.stock_locations
 
 ALTER TABLE ONLY public.stores
     ADD CONSTRAINT stores_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: supplier_items supplier_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.supplier_items
+    ADD CONSTRAINT supplier_items_pkey PRIMARY KEY (id);
 
 
 --
@@ -670,6 +726,27 @@ CREATE UNIQUE INDEX index_stores_on_code ON public.stores USING btree (code);
 
 
 --
+-- Name: index_supplier_items_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_supplier_items_on_store_id_and_id ON public.supplier_items USING btree (store_id, id);
+
+
+--
+-- Name: index_supplier_items_on_supplier_id_and_item_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_supplier_items_on_supplier_id_and_item_id ON public.supplier_items USING btree (supplier_id, item_id);
+
+
+--
+-- Name: index_supplier_items_one_primary_per_item; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_supplier_items_one_primary_per_item ON public.supplier_items USING btree (item_id) WHERE is_primary;
+
+
+--
 -- Name: index_suppliers_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -732,11 +809,27 @@ ALTER TABLE ONLY public.code_types
 
 
 --
+-- Name: supplier_items fk_rails_3fabde0b6e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.supplier_items
+    ADD CONSTRAINT fk_rails_3fabde0b6e FOREIGN KEY (store_id, supplier_id) REFERENCES public.suppliers(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: items fk_rails_4913652980; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.items
     ADD CONSTRAINT fk_rails_4913652980 FOREIGN KEY (store_id, item_category_id) REFERENCES public.item_categories(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: supplier_items fk_rails_5caab05005; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.supplier_items
+    ADD CONSTRAINT fk_rails_5caab05005 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
 
 
 --
@@ -796,6 +889,14 @@ ALTER TABLE ONLY public.items
 
 
 --
+-- Name: supplier_items fk_rails_ce5db305a8; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.supplier_items
+    ADD CONSTRAINT fk_rails_ce5db305a8 FOREIGN KEY (store_id, purchase_unit_code_id) REFERENCES public.code_values(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: items fk_rails_e1affc3556; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -820,12 +921,21 @@ ALTER TABLE ONLY public.stock_locations
 
 
 --
+-- Name: supplier_items fk_rails_fcad7330b3; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.supplier_items
+    ADD CONSTRAINT fk_rails_fcad7330b3 FOREIGN KEY (store_id, item_id) REFERENCES public.items(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000010'),
 ('20261225000009'),
 ('20261225000008'),
 ('20261225000007'),
