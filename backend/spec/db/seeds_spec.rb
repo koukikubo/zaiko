@@ -18,20 +18,20 @@ RSpec.describe "db/seeds.rb" do
     run_seeds(password: "first-manager-pass")
 
     expect(CodeType.order(:code).pluck(:code, :name, :system_reserved))
-      .to eq [ [ "LOCATION_TYPE", "保管場所の種類", true ], [ "UNIT", "単位区分", true ] ]
+      .to eq [ [ "LOCATION_TYPE", "保管場所の種類", true ], [ "ORDER_METHOD", "発注方法", true ], [ "UNIT", "単位区分", true ] ]
   end
 
   it "何度実行しても増えず、パスワードも上書きしない" do
     run_seeds(password: "first-manager-pass")
     run_seeds(password: "another-pass")
 
-    expect([ Store.count, Staff.count, CodeType.count ]).to eq [ 1, 1, 2 ]
+    expect([ Store.count, Staff.count, CodeType.count ]).to eq [ 1, 1, 3 ]
     expect(Staff.sole.authenticate("first-manager-pass")).to be_truthy
   end
 
   it "パスワードの環境変数がなければ、管理者は作らない" do
     expect { run_seeds(password: nil) }.to output(/SEED_MANAGER_PASSWORD/).to_stderr
 
-    expect([ Store.count, Staff.count, CodeType.count ]).to eq [ 1, 0, 2 ]
+    expect([ Store.count, Staff.count, CodeType.count ]).to eq [ 1, 0, 3 ]
   end
 end

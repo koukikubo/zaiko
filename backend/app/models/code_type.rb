@@ -4,7 +4,8 @@ class CodeType < ApplicationRecord
   # プログラムが使う基本コード（システムで使用）。初期データで作る
   UNIT = "UNIT"
   LOCATION_TYPE = "LOCATION_TYPE"
-  SYSTEM_NAMES = { UNIT => "単位区分", LOCATION_TYPE => "保管場所の種類" }.freeze
+  ORDER_METHOD = "ORDER_METHOD"
+  SYSTEM_NAMES = { UNIT => "単位区分", LOCATION_TYPE => "保管場所の種類", ORDER_METHOD => "発注方法" }.freeze
 
   belongs_to :store
   has_many :code_values, dependent: :restrict_with_exception
