@@ -28,7 +28,7 @@ RSpec.describe SupplierItems::MakePrimary do
   end
 
   it "別の人が先に直していたら（楽観ロック）、古い方も外さずに例外を返す" do
-    SupplierItem.find(candidate.id).update!(unit_price: 100)
+    SupplierItem.find(candidate.id).update!(units_per_purchase: 2)
 
     expect { described_class.call(supplier_item: candidate) }.to raise_error(ActiveRecord::StaleObjectError)
     expect(old_primary.reload.is_primary).to be true

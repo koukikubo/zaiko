@@ -5,6 +5,8 @@ class SupplierItem < ApplicationRecord
   belongs_to :supplier
   belongs_to :item
   belongs_to :purchase_unit, class_name: "CodeValue", foreign_key: :purchase_unit_code_id, inverse_of: false
+  belongs_to :price_updated_by, class_name: "Staff", foreign_key: :price_updated_by_staff_id, optional: true,
+                                inverse_of: false
 
   validates :purchase_unit, code_value_type: CodeType::UNIT
   validates :item_id, uniqueness: { scope: :supplier_id }
@@ -13,8 +15,19 @@ class SupplierItem < ApplicationRecord
   validates :unit_price, numericality: { greater_than_or_equal_to: 0, less_than: 10**10 }
   validates :is_primary, :active, inclusion: { in: [ true, false ] }
   validate :primary_must_be_active
+  validate :price_change_must_be_recorded, if: :unit_price_changed?
+
+  # 単価は必ずここから変える。変えた人と日時を一緒に残す（保存は呼び出し側で行う）。
+  def change_unit_price(price, staff:)
+    self.unit_price = price
+    assign_attributes(price_updated_by: staff, price_updated_at: Time.current) if unit_price_changed?
+  end
 
   private
+
+  def price_change_must_be_recorded
+    errors.add(:unit_price, :recorder_required) unless price_updated_by && price_updated_at_changed?
+  end
 
   # 通常の仕入先は発注で最初に選ばれるので、無効の仕入先を通常にしない
   def primary_must_be_active

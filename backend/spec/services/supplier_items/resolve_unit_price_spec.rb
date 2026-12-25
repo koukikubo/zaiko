@@ -1,8 +1,10 @@
 require "rails_helper"
 
 RSpec.describe SupplierItems::ResolveUnitPrice do
+  let(:staff) { create(:staff, store: supplier_item.store) }
+
   def resolve(entered_price)
-    described_class.call(supplier_item:, entered_price:)
+    described_class.call(supplier_item:, entered_price:, staff:)
   end
 
   context "マスタに単価があるとき" do
@@ -17,9 +19,9 @@ RSpec.describe SupplierItems::ResolveUnitPrice do
   context "マスタが 0 円（未設定）のとき" do
     let(:supplier_item) { create(:supplier_item, unit_price: 0) }
 
-    it "手入力の単価を使い、その単価でマスタを最新にする" do
+    it "手入力の単価を使い、その単価でマスタを最新にして、入力した人を残す" do
       expect(resolve("980.50")).to eq BigDecimal("980.5")
-      expect(supplier_item.reload.unit_price).to eq BigDecimal("980.5")
+      expect(supplier_item.reload).to have_attributes(unit_price: BigDecimal("980.5"), price_updated_by: staff)
     end
 
     it "手入力がなければ 0 のまま、マスタも変えない" do

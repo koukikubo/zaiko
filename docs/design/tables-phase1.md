@@ -206,6 +206,8 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 | `purchase_unit_code_id` | 仕入単位 | bigint | 不可 | — | 複合 FK → code_values（ケース・箱 など） |
 | `units_per_purchase` | 入数 | decimal(12,3) | 不可 | 1 | 1仕入単位 ＝ 在庫単位いくつ。CHECK `> 0` |
 | `unit_price` | 単価 | decimal(12,2) | 不可 | 0 | 税抜・仕入単位あたり。CHECK `>= 0`。0 ＝ 未設定（手入力で最新にする） |
+| `price_updated_by_staff_id` | 単価を変えた人 | bigint | 可 | — | 複合 FK → staffs。最後に変えた人（FR-04） |
+| `price_updated_at` | 単価を変えた日時 | datetime(6) | 可 | — | CHECK 人と日時は両方あるか両方 NULL（一度も入れていなければ NULL） |
 | `is_primary` | 通常の仕入先 | boolean | 不可 | false | — |
 | `active` | 有効 | boolean | 不可 | true | — |
 | `lock_version` | — | integer | 不可 | 0 | — |
