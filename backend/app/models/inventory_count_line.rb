@@ -10,6 +10,9 @@ class InventoryCountLine < ApplicationRecord
   validates :counted_quantity, numericality: { greater_than_or_equal_to: 0, less_than: 10**9 }, allow_nil: true
   validate :item_must_be_in_counted_location
 
+  # 残り − 帳簿。数えていなければ nil。昼に補充を受けた場所ではプラスにもなる
+  def difference = counted_quantity && counted_quantity - book_quantity
+
   private
 
   def item_must_be_in_counted_location
