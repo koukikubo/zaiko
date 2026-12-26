@@ -16,9 +16,11 @@ RSpec.describe "本番の設定" do
     expect(output.lines.last.chomp).to eq "[404, 403, 200]"
   end
 
-  it "ホスト名を決めていなければ起動しない" do
-    output, status = boot("APP_HOSTS" => nil)
-    expect(status).not_to be_success
-    expect(output).to include("APP_HOSTS")
+  it "ホスト名を決めていなければ起動しない。空やカンマだけでも同じ" do
+    [ nil, " , " ].each do |hosts|
+      output, status = boot("APP_HOSTS" => hosts)
+      expect(status).not_to be_success
+      expect(output).to include("APP_HOSTS を設定してください")
+    end
   end
 end
