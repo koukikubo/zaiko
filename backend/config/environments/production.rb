@@ -56,8 +56,9 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # 受け付けるホスト名を固定する（脅威モデル P4）。書き忘れたまま動かないよう、APP_HOSTS がなければ起動しない。
+  # 受け付けるホスト名を固定する（脅威モデル P4）。書き忘れたまま動かないよう、APP_HOSTS がなければ起動しない
+  # （空の一覧だと、Rails はすべてのホスト名を受け付けてしまう）。
   # 生存確認は、ロードバランサーが IP アドレスで呼ぶので除く
-  config.hosts = ENV.fetch("APP_HOSTS").split(",").map(&:strip)
+  config.hosts = ENV.fetch("APP_HOSTS", "").split(",").map(&:strip).compact_blank.presence || raise("APP_HOSTS を設定してください")
   config.host_authorization = { exclude: ->(request) { request.path == "/api/v1/health" } }
 end
