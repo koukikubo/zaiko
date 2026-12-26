@@ -36,17 +36,13 @@ test:
   <<: *development
   database: backend_test
 
+# アプリは、権限を絞ったユーザーでつなぐ（脅威モデル E6）。表の持ち主のユーザーは bin/rails db:release のときだけ使う。
+# 接続先とパスワードは環境変数で渡し、通信は暗号化する
 production:
-  primary: &primary_production
-    <<: *default
-    database: backend_production
-    username: backend
-    password: <%= ENV["BACKEND_DATABASE_PASSWORD"] %>
-  cache:
-    <<: *primary_production
-    database: backend_production_cache
-    migrations_paths: db/cache_migrate
-  queue:
-    <<: *primary_production
-    database: backend_production_queue
-    migrations_paths: db/queue_migrate
+  <<: *default
+  host: <%= ENV["DB_HOST"] %>
+  port: <%= ENV.fetch("DB_PORT", 5432) %>
+  database: <%= ENV.fetch("DB_NAME", "zaiko_production") %>
+  username: <%= ENV["DB_USERNAME"] %>
+  password: <%= ENV["DB_PASSWORD"] %>
+  sslmode: <%= ENV.fetch("DB_SSLMODE", "require") %>

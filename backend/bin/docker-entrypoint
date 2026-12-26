@@ -1,8 +1,5 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
-if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
-fi
-
+# DB の更新はここではしない。アプリのユーザーには表を変える権限がないので、
+# 新しい版を出す前に、表の持ち主のユーザーで bin/rails db:release を流す
 exec "${@}"
