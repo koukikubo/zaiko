@@ -27,6 +27,9 @@ module Api
         scope.find(params[:id]).tap { require_version(it) }.tap { it.lock_version = params[:lock_version].to_i }
       end
 
+      # 数でない値（NaN・Infinity も）は nil
+      def parse_decimal(text) = BigDecimal(text.to_s, exception: false)&.then { it if it.finite? }
+
       # 一覧を PAGE_SIZE 件ずつ返す。1件多く読み、続きがあるかを見る
       def render_page(key, records, &to_json)
         page = params[:page].to_i.clamp(1, 10_000)
