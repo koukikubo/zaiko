@@ -29,7 +29,18 @@ RSpec.describe "/api/v1/sorting_sheet", type: :request do
     expect(places.first["lines"].sole).to include("item" => be_present, "unit" => "本", "supplier" => be_present, "from_unchecked" => true)
   end
 
-  it "日付がまちがっていれば 400" do
+  it "PDF では、未確認の予定に「（未確認）」と文字で添える" do
+    allocate(create(:stock_location, store:), 3).update!(from_unchecked: true)
+    allow(Reports::Pdf).to receive(:render)
+    Reports::SortingSheet.new(store:, delivery_date: date).to_pdf
+
+    expect(Reports::Pdf).to have_received(:render) { |sections:, **| expect(sections.sole.rows.sole.first).to end_with("（未確認）") }
+  end
+
+  it "PDF でも返す。届く物がない日も落ちず、日付がまちがっていれば 400" do
+    get "/api/v1/sorting_sheet.pdf", params: { delivery_date: "2026-12-16" }
+    expect([ response.status, response.media_type ]).to eq [ 200, "application/pdf" ]
+
     [ "x", "2026-02-30", nil ].each do |delivery_date|
       get "/api/v1/sorting_sheet", params: { delivery_date: }.compact
       expect(response.status).to eq 400

@@ -47,7 +47,7 @@ URL はすべて `/api/v1` から始まる。共通の決まりは [共通方針
 | `GET /purchase_orders`・`/:id` | 全員 | `?status=issued` などで絞る |
 | `GET /purchase_orders/:id/sheet` | 全員 | FAX で送る発注書（PDF）。取り消したものは 409 |
 | `POST /purchase_orders/:id/cancel` | 入力担当 | 取り消す。取り消した人と日時（`cancelled_by`・`cancelled_at`）が残る。仕分けを始めた後は 409 |
-| `GET /sorting_sheet?delivery_date=2026-12-16` | 全員 | 仕分け表。保管場所ごとの振り分け予定 |
+| `GET /sorting_sheet?delivery_date=2026-12-16` | 全員 | 仕分け表。保管場所ごとの振り分け予定。`/sorting_sheet.pdf` なら印刷用の PDF |
 | `GET /receipts/pending` | 全員 | 仕分けが済んでいない納品 |
 | `POST /receipts` | 入力担当 | 仕分け画面を開く（`purchase_order_id`） |
 | `POST /receipts/off_order` | 入力担当 | 発注外の納品を作る（`supplier_id`、`idempotency_key` は画面が作る UUID、`lines: [{ supplier_item_id, stock_location_item_id, received_quantity, unit_price }]`）。在庫に入るのは仕分完了のとき |
