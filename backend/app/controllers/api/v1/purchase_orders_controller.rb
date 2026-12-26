@@ -1,9 +1,12 @@
 module Api
   module V1
-    # 発注書（FR-17）
+    # 発注書（FR-17）。保存すると発行済みになる。業務日付・届く日・確定した単価はサーバーで決める
     class PurchaseOrdersController < BaseController
+      LINE_KEYS = [ :supplier_item_id, :quantity, :unit_price,
+                    { allocations: [ %i[stock_location_item_id planned_quantity] ] } ].freeze
+
       access :session, :index, :show
-      access :operator, :cancel
+      access :operator, :create, :cancel
 
       # 新しい順。status で絞れる（例: 届くのを待っている発注は issued）
       def index
@@ -14,11 +17,23 @@ module Api
 
       def show = render_order(scope.find(params[:id]))
 
+      def create
+        orders = PurchaseOrders::Issue.call(store: current_store, staff: current_operator, lines: sent_lines, now:)
+        render status: :created, json: { purchase_orders: orders.map { summary(it) } }
+      end
+
       def cancel = render_order(PurchaseOrders::Cancel.call(purchase_order: scope.find(params[:id]), staff: current_operator))
 
       private
 
       def scope = PurchaseOrder.where(store: current_store)
+
+      def sent_lines
+        expect_lines(*LINE_KEYS).map do |line|
+          allocations = Array(line[:allocations]).map { it.merge(stock_location_item_id: it[:stock_location_item_id].to_i) }
+          line.merge(supplier_item_id: line[:supplier_item_id].to_i, allocations:)
+        end
+      end
 
       def summary(order)
         order.slice(:id, :business_date, :delivery_date, :status, :issued_at).merge(supplier: order.supplier.slice(:id, :name))
