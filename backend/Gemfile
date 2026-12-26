@@ -36,6 +36,10 @@ gem "thruster", require: false
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 # gem "rack-cors"
 
+# 帳票。PDF は HTML を経由せずに作る（脅威モデル I6）
+gem "prawn", "~> 2.5"
+gem "csv"
+
 group :development, :test do
   gem "rspec-rails", "~> 8.0.0"
   # テストデータを作る工場
