@@ -42,6 +42,7 @@ Rails.application.routes.draw do
           end
         end
         resources :stocks, only: :index
+        resource :proof_list, only: :show
         resources :inventory_ledger_entries, only: :index do
           post :record_loss, on: :collection
           post :correct, on: :member
