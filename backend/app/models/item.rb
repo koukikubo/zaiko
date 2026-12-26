@@ -13,10 +13,23 @@ class Item < ApplicationRecord
   validates :name, presence: true, length: { maximum: 100 }
   validates :name_kana, presence: true, length: { maximum: 200 }
   validates :key_item, :active, inclusion: { in: [ true, false ] }
+  validate :unit_must_not_change_after_use, on: :update
 
   # よみがなの先頭か、名前の一部で探す
   scope :search, lambda { |text|
     word = sanitize_sql_like(text)
     where("items.name_kana LIKE ? OR items.name LIKE ?", "#{word}%", "%#{word}%")
   }
+
+  private
+
+  # 台帳・発注・在庫チェックの数は在庫単位で書いてある。単位を変えると、10 本が 10 ケースに化けてしまう
+  def unit_must_not_change_after_use
+    return unless base_unit_code_id_changed?
+
+    used = InventoryLedgerEntry.exists?(item_id: id) ||
+           [ PurchaseOrderLine, ReceiptLine ].any? { it.exists?(supplier_item: supplier_items) } ||
+           InventoryCountLine.exists?(stock_location_item: stock_location_items)
+    errors.add(:base_unit, :in_use) if used
+  end
 end
