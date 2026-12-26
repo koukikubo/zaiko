@@ -8,6 +8,7 @@ module Reports
       @document = document
       @size = document.font_size
       @char_widths = Hash.new { |widths, char| widths[char] = document.width_of(char) }
+      @wrapped = Hash.new { |done, key| done[key] = wrap_text(*key) } # 同じ値が何度も出るので、覚えておく
     end
 
     # header: 見出しの並び、rows: 値の配列の配列、ratios: 列の幅の割合、heading: 表の上に書く名前
@@ -56,7 +57,7 @@ module Reports
       (0...cells.map(&:size).max).step(limit).map { |from| cells.map { it[from, limit] || [ "" ] } }
     end
 
-    def wrap(row, columns) = row.zip(columns).map { |value, width| wrap_text(value.to_s, width - (PADDING * 2)) }
+    def wrap(row, columns) = row.zip(columns).map { |value, width| @wrapped[[ value.to_s, width - (PADDING * 2) ]] }
 
     # 値を、幅に入る行に分ける。日本語は単語の区切りがないので、1文字ずつ詰め、あふれた文字から次の行にする
     def wrap_text(text, limit)
