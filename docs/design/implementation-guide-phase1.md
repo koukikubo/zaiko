@@ -607,6 +607,22 @@ Migration の中では `execute` で SQL を書き、`down` でトリガーを�
 | `staffs.failed_attempts`・`staffs.locked_until` | 続けて失敗したときのロック |
 | `staffs.pin_digest` | 入力担当の切り替え（PIN） |
 
+### ログインの API（Step 12a）
+
+| API | だれが | 内容 |
+|---|---|---|
+| `POST /api/v1/devices` | 管理者のパスワード | 端末を登録する。最初の1回だけ |
+| `GET・DELETE /api/v1/devices` | 管理者 | 端末の一覧・失効 |
+| `GET /api/v1/login_staffs` | 登録した端末 | ログイン画面に出すスタッフ |
+| `POST・GET・DELETE /api/v1/session` | 登録した端末・ログイン中 | ログイン・今の状態・ログアウト |
+| `PUT・DELETE /api/v1/operator` | ログイン中 | 入力担当を PIN で切り替える・未選択に戻す |
+| `PUT /api/v1/operator/pin` | 入力担当 | 自分の PIN を決める |
+| `POST /api/v1/staffs/:id/deactivate` | 管理者 | スタッフを無効にする。自分自身はできない |
+
+- 書き込みには、許可したオリジン（環境変数 `APP_ORIGINS`）と、`GET /api/v1/session` で返す `csrf_token`（`X-CSRF-Token` ヘッダー）が要る。
+- ログインは、4時間使わないか16時間たつと切れる。入力担当は10分で未選択に戻る。
+- 回数の制限（`rate_limit`）は Rails のキャッシュで数える。サーバーを2台以上にするときは、共有のキャッシュにする。
+
 ### 構成
 
 画面（Next.js）の専用プロキシから Rails の API へつなぐ（Colette と同じ）。画面と API が同じオリジンになるので、CORS は設定しない（`rack-cors` を入れない）。プロキシの注意点は脅威モデルの「2. 専用プロキシ（BFF）の抜け穴」を参照。

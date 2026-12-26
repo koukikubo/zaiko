@@ -7,6 +7,9 @@ Rails.application.routes.draw do
           put :pin, action: :set_pin
         end
         resources :devices, only: %i[index create destroy]
+        resources :staffs, only: [] do
+          post :deactivate, on: :member
+        end
         resources :login_staffs, only: :index
       end
     end
