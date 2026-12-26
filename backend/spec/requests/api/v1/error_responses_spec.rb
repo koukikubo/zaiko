@@ -14,6 +14,42 @@ RSpec.describe "API error responses", type: :request do
     )
   end
 
+  stale = ActiveRecord::StaleObjectError.new(nil, "update")
+  invalid = ActiveRecord::RecordInvalid.new(Store.new.tap(&:validate))
+  {
+    ServiceError::Forbidden.new("secret") => [ 403, "forbidden" ],
+    ActiveRecord::RecordNotFound.new("secret") => [ 404, "not_found" ],
+    ServiceError::Conflict.new("secret") => [ 409, "conflict" ],
+    ActiveRecord::RecordNotUnique.new("secret") => [ 409, "conflict" ],
+    stale => [ 409, "stale_object" ],
+    invalid => [ 422, "validation_failed" ],
+    ActiveRecord::CheckViolation.new("secret") => [ 422, "validation_failed" ],
+    ActionController::ParameterMissing.new(:secret) => [ 400, "bad_request" ]
+  }.each do |exception, (status, code)|
+    it "#{exception.class} を #{status} #{code} にし、例外の中身を返さない" do
+      allow_any_instance_of(Api::V1::HealthController).to receive(:show).and_raise(exception)
+      get "/api/v1/health"
+
+      expect([ response.status, response.parsed_body.dig("error", "code") ]).to eq [ status, code ]
+      expect(response.body).not_to include("secret")
+    end
+  end
+
+  it "入力の誤りは、項目とエラーの種類を details で返す" do
+    allow_any_instance_of(Api::V1::HealthController).to receive(:show).and_raise(invalid)
+    get "/api/v1/health"
+
+    expect(response.parsed_body.dig("error", "details")).to include("field" => "name", "code" => "blank")
+  end
+
+  it "壊れた JSON は 400 にする" do
+    allow_any_instance_of(Api::V1::HealthController).to receive(:show) { |controller| controller.params }
+    get "/api/v1/health", env: { "rack.input" => StringIO.new("{"), "CONTENT_LENGTH" => "1",
+                                 "CONTENT_TYPE" => "application/json" }
+
+    expect(response.status).to eq 400
+  end
+
   it "returns a generic JSON 500 response without exposing exception details" do
     allow_any_instance_of(Api::V1::HealthController)
       .to receive(:show)
