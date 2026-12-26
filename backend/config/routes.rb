@@ -17,7 +17,7 @@ Rails.application.routes.draw do
         resources :code_types, only: masters do
           resources :code_values, only: masters
         end
-        resources :stock_locations, :item_categories, :items, only: masters
+        resources :stock_locations, :item_categories, :items, :stock_location_items, only: masters
         resources :login_staffs, only: :index
       end
     end
