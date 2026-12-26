@@ -16,6 +16,7 @@ module ApiErrorHandling
     stale_object: "ほかの人が先に変更しました。読み込み直してください。",
     conflict: "今の状態ではこの操作はできません。読み込み直してください。",
     validation_failed: "入力内容を確認してください。",
+    confirmation_required: "確かめることがあります。よければ、もう一度送ってください。",
     precondition_failed: "先に済ませる必要がある作業が残っています。"
   }.freeze
 
@@ -30,6 +31,7 @@ module ApiErrorHandling
     rescue_from(ActiveRecord::RecordInvalid) { render_error(422, :validation_failed, details: error_details(it.record)) }
     rescue_from(ActiveRecord::InvalidForeignKey, ActiveRecord::CheckViolation, ActiveRecord::NotNullViolation,
                 ActiveRecord::RangeError) { render_error(422, :validation_failed) }
+    rescue_from(ServiceError::ConfirmationRequired) { render_error(422, :confirmation_required, details: it.details) }
     rescue_from(ServiceError::PreconditionFailed) { render_error(422, :precondition_failed, details: it.details.to_details) }
   end
 
