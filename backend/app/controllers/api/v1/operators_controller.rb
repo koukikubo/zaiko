@@ -42,7 +42,9 @@ module Api
         render_error(422, code)
       end
 
-      def audit(event, staff) = AuditLog.write(event, device_id: current_device.id, staff_id: staff&.id)
+      def audit(event, staff)
+        AuditLog.write(event, device_id: current_device.id, login_staff_id: current_session.staff_id, staff_id: staff&.id)
+      end
     end
   end
 end
