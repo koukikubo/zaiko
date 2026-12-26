@@ -4,7 +4,7 @@ RSpec.describe "/api/v1/staffs", type: :request do
   let(:manager) { create(:staff, role: :manager) }
   let(:staff) { create(:staff, store: manager.store) }
 
-  def deactivate(target, by:) = post("/api/v1/staffs/#{target.id}/deactivate", headers: sign_in(by))
+  def deactivate(target, by:) = send_as(by, :post, "/#{target.id}/deactivate", lock_version: 0)
 
   it "管理者がスタッフを無効にすると、その人は次の要求から 401" do
     sign_in(staff)
@@ -44,10 +44,13 @@ RSpec.describe "/api/v1/staffs", type: :request do
 
   it "役割の変更・パスワードの再設定・有効に戻すのは、専用の操作で行う" do
     staff.update_columns(locked_until: 1.hour.from_now, active: false)
-    send_as(manager, :post, "/#{staff.id}/reactivate")
-    send_as(manager, :post, "/#{staff.id}/change_role", role: "manager")
-    send_as(manager, :post, "/#{staff.id}/reset_password", password: "new-password")
-
+    send_as(manager, :post, "/#{staff.id}/reactivate", lock_version: 0)
+    send_as(manager, :post, "/#{staff.id}/change_role", role: "manager", lock_version: 1)
+    send_as(manager, :post, "/#{staff.id}/reset_password", password: "new-password", lock_version: 2)
+    [ {}, { lock_version: 0 } ].zip([ 422, 409 ]) do |version, status|
+      send_as(manager, :post, "/#{staff.id}/change_role", role: "staff", **version)
+      expect(response.status).to eq status
+    end
     expect(staff.reload).to have_attributes(active: true, role: "manager", locked_until: nil)
     expect(staff.authenticate("new-password")).to eq staff
   end
