@@ -120,6 +120,41 @@ ALTER SEQUENCE public.code_values_id_seq OWNED BY public.code_values.id;
 
 
 --
+-- Name: devices; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.devices (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    name character varying(50) NOT NULL,
+    token_digest character varying(64) NOT NULL,
+    registered_by_staff_id bigint NOT NULL,
+    revoked_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: devices_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.devices_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: devices_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.devices_id_seq OWNED BY public.devices.id;
+
+
+--
 -- Name: inventory_count_lines; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -785,6 +820,13 @@ ALTER TABLE ONLY public.code_values ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: devices id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.devices ALTER COLUMN id SET DEFAULT nextval('public.devices_id_seq'::regclass);
+
+
+--
 -- Name: inventory_count_lines id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -918,6 +960,14 @@ ALTER TABLE ONLY public.code_types
 
 ALTER TABLE ONLY public.code_values
     ADD CONSTRAINT code_values_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: devices devices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.devices
+    ADD CONSTRAINT devices_pkey PRIMARY KEY (id);
 
 
 --
@@ -1117,6 +1167,20 @@ CREATE UNIQUE INDEX index_code_values_on_store_id_and_id ON public.code_values U
 --
 
 CREATE INDEX index_code_values_on_store_id_and_parent_id ON public.code_values USING btree (store_id, parent_id);
+
+
+--
+-- Name: index_devices_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_devices_on_store_id_and_id ON public.devices USING btree (store_id, id);
+
+
+--
+-- Name: index_devices_on_token_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_devices_on_token_digest ON public.devices USING btree (token_digest);
 
 
 --
@@ -1751,6 +1815,14 @@ ALTER TABLE ONLY public.purchase_order_lines
 
 
 --
+-- Name: devices fk_rails_ca0e9a01b2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.devices
+    ADD CONSTRAINT fk_rails_ca0e9a01b2 FOREIGN KEY (store_id, registered_by_staff_id) REFERENCES public.staffs(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: supplier_items fk_rails_ce5db305a8; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1780,6 +1852,14 @@ ALTER TABLE ONLY public.purchase_order_lines
 
 ALTER TABLE ONLY public.receipts
     ADD CONSTRAINT fk_rails_d916f14fe9 FOREIGN KEY (store_id, purchase_order_id) REFERENCES public.purchase_orders(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: devices fk_rails_daed173d0c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.devices
+    ADD CONSTRAINT fk_rails_daed173d0c FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
 
 
 --
@@ -1853,6 +1933,7 @@ ALTER TABLE ONLY public.receipt_lines
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000025'),
 ('20261225000024'),
 ('20261225000023'),
 ('20261225000022'),
