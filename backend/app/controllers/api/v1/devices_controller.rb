@@ -16,11 +16,11 @@ module Api
         code, name, password, device_name = params.expect(:store_code, :staff_name, :password, :device_name)
         manager = Store.find_by(code:, active: true)&.staffs&.find_by(name:, role: :manager)
         ok = Staffs::Authenticate.call(staff: manager, secret: password, kind: :password, now:)
-        AuditLog.write("device_registration_failed", staff_id: manager&.id) unless ok
+        AuditLog.write("device_registration_failed", store: manager&.store, staff_id: manager&.id) unless ok
         return render_error(401, :invalid_credentials) unless ok
 
         device = manager.store.devices.create!(name: device_name, registered_by: manager)
-        AuditLog.write("device_registered", device_id: device.id, staff_id: manager.id)
+        AuditLog.write("device_registered", store: manager.store, device_id: device.id, staff_id: manager.id)
         cookies[DEVICE_COOKIE] = { value: device.token, expires: 1.year, **COOKIE_OPTIONS }
         render status: :created, json: { device: device.slice(:id, :name) }
       end
@@ -32,7 +32,8 @@ module Api
           device.update!(revoked_at: now)
           Session.where(store: current_store, device:).delete_all
         end
-        AuditLog.write("device_revoked", device_id: device.id, login_staff_id: current_session.staff_id, staff_id: current_operator.id)
+        AuditLog.write("device_revoked", store: current_store, device_id: device.id, login_staff_id: current_session.staff_id,
+                                         staff_id: current_operator.id)
         head :no_content
       end
     end

@@ -24,12 +24,15 @@ module Staffs
       return waste_time if @staff.nil?
 
       # 同時に何度も試されても失敗を数え落とさないよう、行に鍵をかけてから確かめる
-      @staff.with_lock do
+      ok = @staff.with_lock do
         digest = @staff.public_send(:"#{@kind}_digest")
         next waste_time if !@staff.active? || @staff.locked?(@now) || digest.nil?
 
         BCrypt::Password.new(digest).is_password?(@secret) ? succeed : fail_once
       end
+      # 記録は店舗の行にも触れるので、スタッフの行の鍵を外してから書く
+      AuditLog.write("staff_locked", store: @staff.store, staff_id: @staff.id) if @newly_locked
+      ok
     end
 
     private
@@ -49,7 +52,7 @@ module Staffs
       failures = @staff.failed_attempts + 1
       if failures >= MAX_FAILURES
         @staff.update_columns(failed_attempts: 0, locked_until: @now + LOCK_PERIOD)
-        AuditLog.write("staff_locked", staff_id: @staff.id)
+        @newly_locked = true
       else
         @staff.update_columns(failed_attempts: failures)
       end

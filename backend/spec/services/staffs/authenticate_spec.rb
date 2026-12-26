@@ -14,6 +14,7 @@ RSpec.describe Staffs::Authenticate do
   it "5回続けて失敗すると15分ロックし、その間は正しい値でも通さない。過ぎれば通る" do
     3.times { attempt("wrong") }
     2.times { attempt("9999", kind: :pin) } # パスワードと PIN を合わせて数える
+    expect(AuditEvent.where(event: "staff_locked").sole.staff).to eq staff
 
     expect(attempt("correct-horse-battery", now: now + 15.minutes - 1.second)).to be false
     expect(attempt("correct-horse-battery", now: now + 15.minutes)).to be true

@@ -11,7 +11,7 @@ module Api
         staff_id, password = params.expect(:staff_id, :password)
         staff = current_store.staffs.find_by(id: staff_id)
         ok = Staffs::Authenticate.call(staff:, secret: password, kind: :password, now:)
-        AuditLog.write(ok ? "login" : "login_failed", device_id: current_device.id, staff_id: staff&.id)
+        AuditLog.write(ok ? "login" : "login_failed", store: current_store, device_id: current_device.id, staff_id: staff&.id)
         return render_error(401, :invalid_credentials) unless ok
 
         start_session(staff)
@@ -22,7 +22,7 @@ module Api
 
       def destroy
         current_session.destroy!
-        AuditLog.write("logout", device_id: current_device.id, staff_id: current_session.staff_id)
+        AuditLog.write("logout", store: current_store, device_id: current_device.id, staff_id: current_session.staff_id)
         cookies.delete(SESSION_COOKIE, **COOKIE_OPTIONS)
         head :no_content
       end
