@@ -315,11 +315,6 @@ GEM
       rubocop-rails (>= 2.30)
     ruby-progressbar (1.13.0)
     securerandom (0.4.1)
-    solid_cable (4.1.0)
-      actioncable (>= 7.2)
-      activejob (>= 7.2)
-      activerecord (>= 7.2)
-      railties (>= 7.2)
     solid_cache (1.0.10)
       activejob (>= 7.2)
       activerecord (>= 7.2)
@@ -384,7 +379,6 @@ DEPENDENCIES
   rails-i18n (~> 8.1)
   rspec-rails (~> 8.0.0)
   rubocop-rails-omakase
-  solid_cable
   solid_cache
   solid_queue
   thruster
