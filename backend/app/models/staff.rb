@@ -1,5 +1,7 @@
 # スタッフ。ログイン（Step 12）で使うパスワードは bcrypt でハッシュにして保存する。
 class Staff < ApplicationRecord
+  include Audited
+
   belongs_to :store
 
   PIN_FORMAT = /\A[0-9]{4,6}\z/

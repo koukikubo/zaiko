@@ -57,6 +57,7 @@ module Authentication
     session.record_use!(now)
     @current_session = session
     @current_operator = session.current_operator(now)
+    Current.device, Current.login_staff, Current.staff = current_device, session.staff, current_operator
   rescue ActiveRecord::RecordNotFound # 確かめている間にログアウトされた
     raise Required
   end

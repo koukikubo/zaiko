@@ -1,6 +1,8 @@
 # 商品仕入時設定（FR-04）。どの仕入先から、どの仕入単位で、いくらで買うか。
 # 入数は「1仕入単位 ＝ 在庫単位いくつ」（例: 1ケース ＝ 12本）。単価 0 は未設定の意味。
 class SupplierItem < ApplicationRecord
+  include Audited
+
   belongs_to :store
   belongs_to :supplier
   belongs_to :item

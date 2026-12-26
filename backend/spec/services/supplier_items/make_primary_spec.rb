@@ -44,7 +44,7 @@ RSpec.describe SupplierItems::MakePrimary do
   context "2人が同時に切り替えたとき" do
     self.use_transactional_tests = false
 
-    after { [ SupplierItem, Supplier, Item, ItemCategory, CodeValue, CodeType, Store ].each(&:delete_all) }
+    after { ActiveRecord::Base.connection.execute("TRUNCATE stores CASCADE") }
 
     it "後の人は先の人の切り替えが終わるのを待ち、通常の仕入先は1件のまま" do
       third = create(:supplier_item, store: old_primary.store, item: old_primary.item)
