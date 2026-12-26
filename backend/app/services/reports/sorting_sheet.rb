@@ -16,6 +16,17 @@ module Reports
       end
     end
 
+    def filename = "仕分け表_#{@delivery_date}.pdf"
+
+    def to_pdf
+      sections = places.map do |place|
+        rows = place.lines.map { [ it.item, Pdf.number(it.quantity), it.unit, it.supplier, "" ] }
+        Pdf::Section.new(heading: place.name, columns: %w[商品 数 単位 仕入先 確認], rows:, widths: [ 5, 1.5, 1.5, 3, 1 ])
+      end
+      empty = [ "この日に届く予定の物はありません。" ] if sections.empty?
+      Pdf.render(title: "仕分け表", notes: [ "届く日　#{I18n.l(@delivery_date, format: :long)}", *empty ], sections:, font_size: 12)
+    end
+
     private
 
     def allocations
