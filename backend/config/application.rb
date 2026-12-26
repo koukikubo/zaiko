@@ -52,5 +52,9 @@ module Backend
     config.api_only = true
     config.middleware.use ActionDispatch::Cookies
     config.middleware.use ApiErrorMiddleware
+
+    # 書き込みを受け付ける画面のオリジン（カンマ区切り）。未設定なら、本番ではすべて拒否する
+    origins = ENV.fetch("APP_ORIGINS") { Rails.env.production? ? "" : "http://localhost:3001" }
+    config.x.allowed_origins = origins.split(",").map(&:strip)
   end
 end

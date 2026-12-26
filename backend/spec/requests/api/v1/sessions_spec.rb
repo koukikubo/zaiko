@@ -29,4 +29,25 @@ RSpec.describe "/api/v1/session", type: :request do
 
     expect(response.status).to eq 401
   end
+
+  it "ログアウトすると、残っている Cookie でも使えない" do
+    headers = sign_in(staff)
+    token = cookies[Authentication::SESSION_COOKIE]
+    delete("/api/v1/session", headers:)
+    expect(response.status).to eq 204
+    expect(response.headers["Set-Cookie"]).to include("max-age=0", "secure")
+
+    cookies[Authentication::SESSION_COOKIE] = token
+    get "/api/v1/session"
+    expect(response.status).to eq 401
+  end
+
+  it "オリジンが違う・ない、CSRF トークンが違う書き込みは 403 で、ログアウトされない" do
+    headers = sign_in(staff)
+    [ { "Origin" => "https://evil.example" }, { "Origin" => nil }, { "X-CSRF-Token" => "wrong" } ].each do |bad|
+      delete "/api/v1/session", headers: headers.merge(bad)
+      expect([ response.status, error_code ]).to eq [ 403, "forbidden" ]
+    end
+    expect(Session.count).to eq 1
+  end
 end
