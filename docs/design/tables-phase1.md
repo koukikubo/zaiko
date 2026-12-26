@@ -78,6 +78,18 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 - UNIQUE(`store_id`, `id`)（子の複合外部キー用）
 - UNIQUE(`store_id`, `name`)（プルダウンで同じ名前が並ばないように）
 
+### 2.3 `devices`（登録した端末）
+
+| カラム | 日本語名 | 型 | NULL | DEFAULT | 制約・説明 |
+|---|---|---|---|---|---|
+| `store_id` | 店舗 | bigint | 不可 | — | FK → stores |
+| `name` | 端末の名前 | string(50) | 不可 | — | 例: 店内の PC |
+| `token_digest` | トークンのハッシュ | string(64) | 不可 | — | SHA-256。トークンそのものは Cookie にだけ入れる |
+| `registered_by_staff_id` | 登録した人 | bigint | 不可 | — | 複合 FK → staffs |
+| `revoked_at` | 失効させた日時 | datetime(6) | 可 | — | 紛失・売却のとき。入っている端末は使えない |
+
+- UNIQUE(`token_digest`)、UNIQUE(`store_id`, `id`)
+
 ---
 
 ## 3. 基本コード
