@@ -30,6 +30,7 @@ RSpec.describe "/api/v1/devices", type: :request do
   it "管理者が端末を失効させると、その端末のログインもすぐ消える" do
     lost = Session.start!(device: create(:device, store: manager.store), staff: manager, now: Time.current).device
     headers = sign_in(manager)
+    expect(AuditLog).to receive(:write).with("device_revoked", hash_including(login_staff_id: manager.id))
     delete("/api/v1/devices/#{lost.id}", headers:)
 
     expect(response.status).to eq 204
