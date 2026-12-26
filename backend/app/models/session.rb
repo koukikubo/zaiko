@@ -23,6 +23,9 @@ class Session < ApplicationRecord
     now < expires_at && now < last_used_at + IDLE_LIMIT && store.active? && device.revoked_at.nil? && staff.active?
   end
 
+  # 書き込みの要求に付けてもらう値。Cookie の値からしか作れない
+  def csrf_token = OpenSSL::HMAC.hexdigest("SHA256", Rails.application.key_generator.generate_key("csrf"), token_digest)
+
   # 10分間操作がなければ、入力担当は未選択に戻る
   def current_operator(now)
     operator if operator&.active? && now < operator_active_at + OPERATOR_IDLE_LIMIT

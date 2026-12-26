@@ -14,7 +14,7 @@ module Authentication
   included do
     include ActionController::Cookies
     class_attribute :access_levels, default: {}
-    before_action :authorize
+    before_action :verify_origin, :authorize
     rescue_from(Required) { render_error(401, :unauthenticated) }
     rescue_from(OperatorRequired) { render_error(403, :operator_required) }
   end
@@ -31,6 +31,12 @@ module Authentication
   def current_store = current_device.store
   def current_device = @current_device ||= Device.usable.find_by_token(cookies[DEVICE_COOKIE])
 
+  # Cookie は他のサイトからの要求にも付くので、書き込みは画面のオリジンからだけ受け付ける（CSRF）
+  def verify_origin
+    return if request.get? || request.head?
+    raise ServiceError::Forbidden unless Rails.configuration.x.allowed_origins.include?(request.origin)
+  end
+
   def authorize
     level = access_levels[action_name.to_sym] or raise ServiceError::Forbidden
     return if level == :public
@@ -46,10 +52,18 @@ module Authentication
   def resume_session
     session = Session.find_by_token(cookies[SESSION_COOKIE])
     raise Required unless session&.usable?(now) && session.device_id == current_device.id
+    verify_csrf_token(session)
+
     session.record_use!(now)
     @current_session = session
     @current_operator = session.current_operator(now)
   rescue ActiveRecord::RecordNotFound # 確かめている間にログアウトされた
     raise Required
+  end
+
+  def verify_csrf_token(session)
+    return if request.get? || request.head?
+    sent = request.headers["X-CSRF-Token"].to_s
+    raise ServiceError::Forbidden unless ActiveSupport::SecurityUtils.secure_compare(sent, session.csrf_token)
   end
 end
