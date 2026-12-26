@@ -399,6 +399,22 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 - INDEX(`operation_id`)
 - **UPDATE・DELETE を拒否するトリガー**（追記のみを DB で守る）
 
+### 7.2 `audit_events`（操作の記録）
+
+**追記のみ。** 台帳と同じくトリガーで UPDATE・DELETE を拒否する。
+
+| カラム | 日本語名 | 型 | NULL | DEFAULT | 制約・説明 |
+|---|---|---|---|---|---|
+| `store_id` | 店舗 | bigint | 不可 | — | FK → stores |
+| `event` | 操作 | string(50) | 不可 | — | 登録・変更・確定・取り消しなど |
+| `subject_type`・`subject_id` | 対象の種類・ID | string(50)・bigint | 可 | — | 両方あるか両方ない（CHECK）。種類ごとに表が違うので外部キーはない |
+| `business_date` | 伝票日付 | date | 可 | — | 伝票の操作だけに入る |
+| `staff_id`・`login_staff_id`・`device_id` | 操作した人・ログインした人・端末 | bigint | 可 | — | 複合 FK → staffs・devices。初期データなど、人の操作でなければ NULL |
+| `changed_values` | 変更の前後 | jsonb | 不可 | `{}` | `{ 項目: [前, 後] }`。パスワードなどの値は入れない |
+| `created_at` | 入力日時 | datetime(6) | 不可 | — | サーバー時刻 |
+
+- INDEX(`store_id`, `created_at`)、INDEX(`store_id`, `business_date`) WHERE `business_date IS NOT NULL`、INDEX(`subject_type`, `subject_id`)
+
 ---
 
 ## 8. 表を作る順番（Migration の順）
@@ -415,4 +431,6 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 7. purchase_orders → purchase_order_lines → purchase_order_allocations
 8. receipts → receipt_lines
 9. inventory_ledger_entries
+10. devices → sessions
+11. audit_events
 ```
