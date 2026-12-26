@@ -2,7 +2,7 @@ module Api
   module V1
     # 朝の検品・仕分け（FR-18）。開く → 違う行だけ直す → 仕分完了
     class ReceiptsController < BaseController
-      access :session, :pending, :show
+      access :session, :pending, :show, :shortage
       access :operator, :create, :update, :complete
 
       # 届く日を迎えて、仕分けが済んでいない発注書・検品
@@ -12,6 +12,21 @@ module Api
       end
 
       def show = render_receipt(scope.find(params[:id]))
+
+      # 届いた数が予定より少ないとき、保管場所ごとの数の案を返す（本在庫から先に減らす）。保存はしない
+      def shortage
+        receipt = scope.find(params[:id])
+        lines = receipt.lines.where(supplier_item_id: params.expect(:supplier_item_id))
+                       .includes(:stock_location, purchase_order_allocation: :stock_location_item).order(:id).to_a
+        raise ActiveRecord::RecordNotFound if lines.empty?
+
+        received = parse_decimal(params.expect(:received_quantity))
+        return render_error(422, :validation_failed, details: [ { field: :received_quantity, code: :out_of_plan } ]) unless
+          received&.between?(0, lines.sum(&:planned_quantity))
+
+        quantities = Receipts::DistributeShortage.call(slots: lines.map { shortage_slot(it) }, received:)
+        render json: { lines: quantities.map { |id, received_quantity| { id:, received_quantity: } } }
+      end
 
       # 仕分け画面を開く。すでに開いていれば、それを返す（直した途中は消えない）
       def create
@@ -31,6 +46,12 @@ module Api
       private
 
       def scope = Receipt.where(store: current_store)
+
+      def shortage_slot(line)
+        Receipts::DistributeShortage::Slot.new(key: line.id, planned: line.planned_quantity,
+                                               order: line.purchase_order_allocation&.stock_location_item&.allocation_order.to_i,
+                                               main_stock: line.stock_location.is_main_stock)
+      end
 
       def render_receipt(receipt)
         lines = receipt.lines.includes(:stock_location, supplier_item: { item: :base_unit }).order(:id).map { line_json(it) }

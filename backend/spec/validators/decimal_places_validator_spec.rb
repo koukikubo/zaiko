@@ -37,6 +37,13 @@ RSpec.describe DecimalPlacesValidator do
     expect(errors_for("1.2301")).to eq [ :too_many_decimals ]
   end
 
+  it "数でない値は、例外にせず弾く" do
+    %w[NaN Infinity x].each do |text|
+      placement.par_quantity = text
+      expect(placement).not_to be_valid
+    end
+  end
+
   it "設定を後から変えても、数を変えなければ保存できる" do
     placement.update!(par_quantity: "1.25")
     unit.update!(decimal_places: 0)

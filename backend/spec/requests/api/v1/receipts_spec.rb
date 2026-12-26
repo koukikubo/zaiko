@@ -26,6 +26,26 @@ RSpec.describe "/api/v1/receipts", type: :request do
     expect([ response.status, receipt["status"], InventoryLedgerEntry.sole.quantity ]).to eq [ 200, "completed", 20 ]
   end
 
+  it "不足は本在庫から先に減らした案を返し、保存はしない。予定より多い数・数でない値は 422" do
+    supplier_item = allocation.purchase_order_line.supplier_item
+    main = create(:stock_location, store: order.store, is_main_stock: true)
+    create(:purchase_order_allocation, store: order.store, purchase_order_line: allocation.purchase_order_line,
+           stock_location_item: create(:stock_location_item, store: order.store, item: supplier_item.item, stock_location: main))
+    send_json(:post, "", purchase_order_id: order.id)
+    first, second = receipt["lines"].pluck("id")
+    path = "/api/v1/receipts/#{receipt["id"]}/shortage"
+
+    get path, params: { supplier_item_id: supplier_item.id, received_quantity: "30" }
+    expect(response.parsed_body["lines"])
+      .to eq [ { "id" => first, "received_quantity" => "24.0" }, { "id" => second, "received_quantity" => "6.0" } ]
+    expect(ReceiptLine.pluck(:received_quantity)).to eq [ 24, 24 ]
+
+    %w[49 -1 x NaN].each do |received_quantity|
+      get path, params: { supplier_item_id: supplier_item.id, received_quantity: }
+      expect(response.status).to eq 422
+    end
+  end
+
   it "仕分けが済んでいない納品を知らせる" do
     headers
     get "/api/v1/receipts/pending"
