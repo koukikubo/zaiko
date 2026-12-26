@@ -57,7 +57,7 @@ RSpec.describe PurchaseOrderProposal do
     it "下書き・取り消した発注書・前の日の発注書は差し引かない" do
       count(2)
       order(8, status: "cancelled")
-      order(8, status: "draft")
+      order(8, status: "draft", sequence: 2)
       order(8, business_date: today - 1)
 
       expect(proposal.lines.sole.quantity).to eq 2

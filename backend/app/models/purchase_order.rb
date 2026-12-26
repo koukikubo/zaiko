@@ -9,9 +9,9 @@ class PurchaseOrder < ApplicationRecord
   enum :status, { draft: "draft", issued: "issued", received: "received", cancelled: "cancelled" }, validate: true
 
   validates :business_date, :delivery_date, presence: true
-  # 二重保存を防ぐため、1つの仕入先へは1業務日付に1枚まで（取り消したものは数えない）
-  validates :business_date, uniqueness: { scope: :supplier_id, conditions: -> { where.not(status: "cancelled") } },
-                            unless: :cancelled?
+  # sequence: その仕入先への、その業務日付の何枚目か（取り消したものも数える）
+  validates :sequence, numericality: { only_integer: true, greater_than: 0 },
+                       uniqueness: { scope: [ :supplier_id, :business_date ] }
   validates :delivery_date, comparison: { greater_than: :business_date }, if: -> { business_date && delivery_date }
   validates :issued_by, :issued_at, presence: true, if: -> { issued? || received? }
 end

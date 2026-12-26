@@ -279,6 +279,7 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 | `store_id` | 店舗 | bigint | 不可 | — | FK → stores |
 | `supplier_id` | 仕入先 | bigint | 不可 | — | 複合 FK → suppliers |
 | `business_date` | 発注した業務日付 | date | 不可 | — | — |
+| `sequence` | 何枚目か | integer | 不可 | 1 | その仕入先への、その業務日付の何枚目か（取り消したものも数える）。CHECK `> 0` |
 | `delivery_date` | 届く日 | date | 不可 | — | 次の営業日（定休日を飛ばす）。CHECK `> business_date` |
 | `status` | 状態 | string(20) | 不可 | `'draft'` | CHECK `IN ('draft','issued','received','cancelled')` |
 | `issued_by_staff_id` | 発行した人 | bigint | 可 | — | 複合 FK → staffs |
@@ -286,7 +287,7 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 | `lock_version` | — | integer | 不可 | 0 | — |
 
 - UNIQUE(`store_id`, `id`)
-- UNIQUE(`supplier_id`, `business_date`) WHERE `status <> 'cancelled'`（1つの仕入先へは1業務日付に1枚まで。二重保存を防ぐ。出し直すときは、先の発注書を取り消してから作る）
+- UNIQUE(`supplier_id`, `business_date`, `sequence`)（追加の発注書を出せる。二重保存を防ぐ仕組みは共通方針 4章）
 - INDEX(`store_id`, `delivery_date`, `status`)（朝の「届く予定」の一覧と、夜の在庫チェックの前に「届く日を過ぎて仕分けが済んでいない発注書」があるかの確認）
 
 ### 6.4 `purchase_order_lines`（発注明細）
