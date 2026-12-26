@@ -5,7 +5,7 @@ module Api
       LINE_KEYS = [ :supplier_item_id, :quantity, :unit_price,
                     { allocations: [ %i[stock_location_item_id planned_quantity] ] } ].freeze
 
-      access :session, :index, :show
+      access :session, :index, :show, :sheet
       access :operator, :create, :cancel
 
       # 新しい順。status で絞れる（例: 届くのを待っている発注は issued）
@@ -16,6 +16,15 @@ module Api
       end
 
       def show = render_order(scope.find(params[:id]))
+
+      # FAX で送る発注書（PDF）。取り消した発注書を、まちがえて送らないよう断る
+      def sheet
+        order = scope.find(params[:id])
+        raise ServiceError::Conflict, "#{order.status} の発注書は印刷できません" unless order.issued? || order.received?
+
+        report = Reports::OrderSheet.new(order)
+        send_data report.to_pdf, filename: report.filename, type: :pdf, disposition: :inline
+      end
 
       def create
         known_order_ids = Array(params.permit(known_order_ids: [])[:known_order_ids]).map(&:to_i)
