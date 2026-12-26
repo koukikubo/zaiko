@@ -10,8 +10,13 @@ Rails.application.routes.draw do
         resources :staffs, only: [] do
           post :deactivate, on: :member
         end
+        # マスタは削除しない。使わなくなったら無効にする
+        masters = %i[index show create update]
         resource :store, only: %i[show update]
-        resources :suppliers, only: %i[index show create update]
+        resources :suppliers, only: masters
+        resources :code_types, only: masters do
+          resources :code_values, only: masters
+        end
         resources :login_staffs, only: :index
       end
     end
