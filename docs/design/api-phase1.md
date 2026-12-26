@@ -42,8 +42,8 @@ URL はすべて `/api/v1` から始まる。共通の決まりは [共通方針
 | `GET /inventory_counts/:id` | 全員 | 明細つき |
 | `PATCH /inventory_counts/:id` ★ | 入力担当 | 途中保存。`lines: [{ id, counted_quantity }]`。空は「数えていない」 |
 | `POST /inventory_counts/:id/confirm` ★ | 入力担当 | 確定し、差を台帳に記録する |
-| `GET /purchase_order_proposal` | 全員 | 今夜の発注案。`items_without_supplier` は通常の仕入先がない商品 |
-| `POST /purchase_orders` | 入力担当 | 発注を保存する。`lines: [{ supplier_item_id, quantity, unit_price, allocations: [{ stock_location_item_id, planned_quantity }] }]` |
+| `GET /purchase_order_proposal` | 全員 | 今夜の発注案（すでに発注した分は差し引く）。`items_without_supplier` は通常の仕入先がない商品 |
+| `POST /purchase_orders` | 入力担当 | 発注を保存する。`lines: [{ supplier_item_id, quantity, unit_price, allocations: [{ stock_location_item_id, planned_quantity }] }]`。同じ仕入先へ追加で送るときは、今夜すでに出した発注書の ID を `known_order_ids: [1, 2]` に入れる。入っていない発注書があれば 409 |
 | `GET /purchase_orders`・`/:id` | 全員 | `?status=issued` などで絞る |
 | `POST /purchase_orders/:id/cancel` | 入力担当 | 取り消す。仕分けを始めた後は 409 |
 | `GET /receipts/pending` | 全員 | 仕分けが済んでいない納品 |

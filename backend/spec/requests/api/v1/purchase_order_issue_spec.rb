@@ -8,9 +8,9 @@ RSpec.describe "POST /api/v1/purchase_orders", type: :request do
 
   def send_json(path, params = {}) = post("/api/v1/purchase_orders#{path}", params:, headers:, as: :json)
 
-  def issue(quantity: "2", planned: "24", **line)
+  def issue(quantity: "2", planned: "24", known_order_ids: [], **line)
     allocations = [ { stock_location_item_id: placement.id, planned_quantity: planned } ]
-    send_json("", business_date: "2020-01-01", lines: [ { supplier_item_id: supplier_item.id, quantity:, allocations:, **line } ])
+    send_json("", business_date: "2020-01-01", known_order_ids:, lines: [ { supplier_item_id: supplier_item.id, quantity:, allocations:, **line } ])
   end
 
   it "保存すると発行済みの発注書になる。送られた業務日付と、マスタにある単価は使わない" do
@@ -35,6 +35,14 @@ RSpec.describe "POST /api/v1/purchase_orders", type: :request do
     expect(response.status).to eq 201
     get "/api/v1/purchase_orders?status=issued"
     expect(response.parsed_body["purchase_orders"].size).to eq 1
+  end
+
+  it "今夜の発注書を知ったうえでの追加は、2枚目として保存する" do
+    issue
+    issue(known_order_ids: [ PurchaseOrder.sole.id ])
+
+    expect(response.status).to eq 201
+    expect(response.parsed_body["purchase_orders"].sole).to include("sequence" => 2, "status" => "issued")
   end
 
   it "まちがった明細は、何も保存しない" do

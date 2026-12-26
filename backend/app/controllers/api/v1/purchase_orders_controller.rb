@@ -18,7 +18,8 @@ module Api
       def show = render_order(scope.find(params[:id]))
 
       def create
-        orders = PurchaseOrders::Issue.call(store: current_store, staff: current_operator, lines: sent_lines, now:)
+        known_order_ids = Array(params.permit(known_order_ids: [])[:known_order_ids]).map(&:to_i)
+        orders = PurchaseOrders::Issue.call(store: current_store, staff: current_operator, lines: sent_lines, now:, known_order_ids:)
         render status: :created, json: { purchase_orders: orders.map { summary(it) } }
       end
 
@@ -36,7 +37,7 @@ module Api
       end
 
       def summary(order)
-        order.slice(:id, :business_date, :delivery_date, :status, :issued_at).merge(supplier: order.supplier.slice(:id, :name))
+        order.slice(:id, :business_date, :sequence, :delivery_date, :status, :issued_at).merge(supplier: order.supplier.slice(:id, :name))
       end
 
       def render_order(order)
