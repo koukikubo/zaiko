@@ -13,4 +13,10 @@ class Item < ApplicationRecord
   validates :name, presence: true, length: { maximum: 100 }
   validates :name_kana, presence: true, length: { maximum: 200 }
   validates :key_item, :active, inclusion: { in: [ true, false ] }
+
+  # よみがなの先頭か、名前の一部で探す
+  scope :search, lambda { |text|
+    word = sanitize_sql_like(text)
+    where("items.name_kana LIKE ? OR items.name LIKE ?", "#{word}%", "%#{word}%")
+  }
 end
