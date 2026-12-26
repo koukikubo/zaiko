@@ -1,5 +1,7 @@
 # 店舗（＝システム共通設定、FR-23）。営業日の区切り・定休日・小数の扱いを持つ。
 class Store < ApplicationRecord
+  include Audited
+
   WEEKDAYS = (0..6)
 
   # 「毎日 4:00」という時刻そのものなので、タイムゾーンで変換しない

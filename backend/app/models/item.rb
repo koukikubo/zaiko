@@ -1,5 +1,7 @@
 # 商品（FR-02）。在庫は在庫単位（単位区分の選択肢）で数える。商品コードは自動で振る。
 class Item < ApplicationRecord
+  include Audited
+
   CODE_FORMAT = /\A(?!00000)[0-9]{5}\z/
 
   belongs_to :store

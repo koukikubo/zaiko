@@ -6,6 +6,15 @@ RSpec.describe Audited do
 
   def last_event = AuditEvent.order(:id).last
 
+  it "モデルを足したら、操作の記録に残すかを必ず決める" do
+    Rails.application.eager_load!
+    # 伝票と台帳は、だれが・いつを自分で持つ。端末とログインは AuditLog で残す
+    recorded_elsewhere = [ PurchaseOrder, PurchaseOrderLine, PurchaseOrderAllocation, Receipt, ReceiptLine, InventoryCount,
+                           InventoryCountLine, InventoryLedgerEntry, Device, Session, AuditEvent ]
+
+    expect(ApplicationRecord.descendants.reject { it.include?(described_class) }).to match_array recorded_elsewhere
+  end
+
   it "変えた項目の前後と、操作した人を残す。変わらない保存・版だけの変更は残さない" do
     supplier_item.change_unit_price(1280, staff:)
     Current.set(staff:) { supplier_item.save! }

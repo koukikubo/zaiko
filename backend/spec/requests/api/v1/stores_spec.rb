@@ -12,6 +12,7 @@ RSpec.describe "/api/v1/store", type: :request do
     expect(response.parsed_body["store"])
       .to include("business_day_start" => "05:30", "closed_wdays" => [ 0, 3 ], "decimal_places" => 1, "lock_version" => 1)
     expect(store.reload.code).not_to eq "x"
+    expect(AuditEvent.last).to have_attributes(store:, subject: store, staff: manager, changed_values: include("decimal_places" => [ 2, 1 ]))
   end
 
   it "7曜日すべてを定休日にすると 422、版が古いと 409、スタッフは 403 で、変わらない" do

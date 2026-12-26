@@ -25,7 +25,7 @@ RSpec.describe Items::Create do
   context "2人が同時に登録したとき" do
     self.use_transactional_tests = false
 
-    after { [ Item, ItemCategory, CodeValue, CodeType, Store ].each(&:delete_all) }
+    after { ActiveRecord::Base.connection.execute("TRUNCATE stores CASCADE") }
 
     it "先の人が店舗の鍵を持っている間、後の人は待ってから次の番号を取る" do
       attributes # 先に作っておく（スレッドの中で作らない）
