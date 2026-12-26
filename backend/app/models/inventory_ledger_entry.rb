@@ -6,6 +6,9 @@ class InventoryLedgerEntry < ApplicationRecord
   REASONS = { "loss" => CodeType::LOSS_REASON, "return" => CodeType::RECEIPT_DIFF,
               "adjust" => CodeType::CORRECTION_REASON, "reversal" => CodeType::CORRECTION_REASON }.freeze
 
+  # 人が1行ずつ登録するもの。仕分完了・在庫チェックの行は、伝票の方の記録（AuditedSlip）で足りる
+  AUDITED_TYPES = %w[loss adjust reversal].freeze
+
   belongs_to :store
   belongs_to :item
   belongs_to :stock_location
@@ -28,6 +31,8 @@ class InventoryLedgerEntry < ApplicationRecord
   validates :reverses_entry, absence: true, unless: -> { entry_type == "reversal" }
   validates :reason_code, presence: true, if: -> { REASONS.key?(entry_type) }
   REASONS.each { |type, code| validates :reason_code, code_value_type: code, if: -> { entry_type == type } }
+
+  after_create { AuditEvent.record(self, entry_type, business_date:) if entry_type.in?(AUDITED_TYPES) }
 
   def readonly? = persisted? || super
 end
