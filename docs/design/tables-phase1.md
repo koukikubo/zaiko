@@ -355,7 +355,8 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 
 - UNIQUE(`purchase_order_allocation_id`) WHERE `purchase_order_allocation_id IS NOT NULL`
 - UNIQUE(`store_id`, `id`)
-- CHECK `received_quantity = planned_quantity OR diff_code_id IS NOT NULL`（予定と違うなら理由が要る）
+- CHECK `purchase_order_allocation_id IS NULL OR received_quantity = planned_quantity OR diff_code_id IS NOT NULL`（予定と違うなら理由が要る。発注外の行には予定がないので要らない）
+- CHECK `purchase_order_allocation_id IS NOT NULL OR planned_quantity = 0`（発注外の行は予定数が 0）
 
 ---
 
