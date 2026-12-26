@@ -284,6 +284,8 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 | `status` | 状態 | string(20) | 不可 | `'draft'` | CHECK `IN ('draft','issued','received','cancelled')` |
 | `issued_by_staff_id` | 発行した人 | bigint | 可 | — | 複合 FK → staffs |
 | `issued_at` | 発行日時 | datetime(6) | 可 | — | — |
+| `cancelled_by_staff_id` | 取り消した人 | bigint | 可 | — | 複合 FK → staffs |
+| `cancelled_at` | 取り消した日時 | datetime(6) | 可 | — | CHECK 取り消した人と日時は、両方あるか両方ない |
 | `lock_version` | — | integer | 不可 | 0 | — |
 
 - UNIQUE(`store_id`, `id`)

@@ -450,6 +450,9 @@ CREATE TABLE public.purchase_orders (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     sequence integer DEFAULT 1 NOT NULL,
+    cancelled_by_staff_id bigint,
+    cancelled_at timestamp(6) without time zone,
+    CONSTRAINT purchase_orders_cancelled_by_and_at_together CHECK (((cancelled_by_staff_id IS NULL) = (cancelled_at IS NULL))),
     CONSTRAINT purchase_orders_delivery_after_business_date CHECK ((delivery_date > business_date)),
     CONSTRAINT purchase_orders_sequence_positive CHECK ((sequence > 0)),
     CONSTRAINT purchase_orders_status_values CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('issued'::character varying)::text, ('received'::character varying)::text, ('cancelled'::character varying)::text])))
@@ -1787,6 +1790,14 @@ ALTER TABLE ONLY public.purchase_order_allocations
 
 
 --
+-- Name: purchase_orders fk_rails_67845163ba; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.purchase_orders
+    ADD CONSTRAINT fk_rails_67845163ba FOREIGN KEY (store_id, cancelled_by_staff_id) REFERENCES public.staffs(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: purchase_orders fk_rails_67d8c2a401; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2049,6 +2060,7 @@ ALTER TABLE ONLY public.sessions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000028'),
 ('20261225000027'),
 ('20261225000026'),
 ('20261225000025'),

@@ -235,6 +235,8 @@ erDiagram
         string status "draft・issued・received・cancelled"
         bigint issued_by_staff_id FK
         datetime issued_at
+        bigint cancelled_by_staff_id FK
+        datetime cancelled_at
         int lock_version
     }
     purchase_order_lines {
