@@ -28,6 +28,10 @@ Rails.application.routes.draw do
         resources :purchase_orders, only: %i[index show create] do
           post :cancel, on: :member
         end
+        resources :receipts, only: %i[show create update] do
+          get :pending, on: :collection
+          post :complete, on: :member
+        end
         resources :login_staffs, only: :index
       end
     end
