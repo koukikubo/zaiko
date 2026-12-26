@@ -6,6 +6,11 @@
 module PendingDeliveries
   Result = Data.define(:purchase_orders, :receipts) do
     def any? = purchase_orders.any? || receipts.any?
+
+    # API のエラーの details。どの仕入先の、どの発注書・検品が残っているか
+    def to_details
+      (purchase_orders + receipts).map { { type: it.model_name.element, id: it.id, supplier_name: it.supplier.name } }
+    end
   end
 
   def self.call(store:, business_date:)

@@ -19,6 +19,7 @@ RSpec.describe PendingDeliveries do
 
     expect(pending.purchase_orders).to match_array due
     expect(pending).to be_any
+    expect(pending.to_details).to include({ type: "purchase_order", id: due.first.id, supplier_name: due.first.supplier.name })
   end
 
   it "仕分け中の検品（発注外の納品を含む）を返す" do

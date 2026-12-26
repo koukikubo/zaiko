@@ -1,0 +1,36 @@
+# 例外を、決めた形の JSON のエラーに直す（architecture-policies.md §7）。変換はここ1か所にまとめる。
+# 例外のメッセージ・SQL・表の名前は返さない。ここにない例外は ApiErrorMiddleware が 500 にする。
+module ApiErrorHandling
+  extend ActiveSupport::Concern
+
+  MESSAGES = {
+    bad_request: "リクエストの形が正しくありません。",
+    forbidden: "この操作をする権限がありません。",
+    not_found: "指定されたリソースが見つかりません。",
+    stale_object: "ほかの人が先に変更しました。読み込み直してください。",
+    conflict: "今の状態ではこの操作はできません。読み込み直してください。",
+    validation_failed: "入力内容を確認してください。",
+    precondition_failed: "先に済ませる必要がある作業が残っています。"
+  }.freeze
+
+  included do
+    rescue_from(ActionController::ParameterMissing) { render_error(400, :bad_request) }
+    rescue_from(ServiceError::Forbidden) { render_error(403, :forbidden) }
+    rescue_from(ActiveRecord::RecordNotFound) { render_error(404, :not_found) }
+    rescue_from(ActiveRecord::StaleObjectError) { render_error(409, :stale_object) }
+    rescue_from(ServiceError::Conflict, ActiveRecord::RecordNotUnique, ActiveRecord::LockWaitTimeout,
+                ActiveRecord::Deadlocked) { render_error(409, :conflict) }
+    rescue_from(ActiveRecord::RecordInvalid) { render_error(422, :validation_failed, details: error_details(it.record)) }
+    rescue_from(ActiveRecord::InvalidForeignKey, ActiveRecord::CheckViolation, ActiveRecord::NotNullViolation,
+                ActiveRecord::RangeError) { render_error(422, :validation_failed) }
+    rescue_from(ServiceError::PreconditionFailed) { render_error(422, :precondition_failed, details: it.details.to_details) }
+  end
+
+  private
+
+  def render_error(status, code, message: MESSAGES.fetch(code), details: [])
+    render status:, json: { error: { code:, message:, details: }.compact_blank }
+  end
+
+  def error_details(record) = record.errors.map { { field: it.attribute, code: it.type } }
+end
