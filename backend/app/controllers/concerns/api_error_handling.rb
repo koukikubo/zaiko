@@ -7,6 +7,8 @@ module ApiErrorHandling
     bad_request: "リクエストの形が正しくありません。",
     unauthenticated: "ログインしてください。",
     invalid_credentials: "名前またはパスワードが違います。続けて失敗すると、しばらくログインできません。",
+    invalid_pin: "PIN が違います。続けて失敗すると、しばらく使えません。",
+    invalid_password: "パスワードが違います。続けて失敗すると、しばらく使えません。",
     rate_limited: "回数が多すぎます。しばらく待ってからやり直してください。",
     operator_required: "入力担当を選んでください。",
     forbidden: "この操作をする権限がありません。",
