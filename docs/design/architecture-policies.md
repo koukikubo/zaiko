@@ -13,6 +13,7 @@
 | `docs/decisions/` | なぜそう決めたか、選ばなかった案 |
 | この文書 | アプリ全体で共通の作り方 |
 | `docs/design/tables-phase1.md`・`er-diagram-phase1.md` | 表・列・制約の具体 |
+| `docs/design/api-phase1.md` | API の一覧（URL・だれが・送る項目） |
 | `docs/design/implementation-guide-phase1.md` | Step ごとの道筋とテスト観点 |
 | `docs/design/security-threat-model.md` | 脅威と対策 |
 
