@@ -1,18 +1,22 @@
 # すべての API の入口で、端末・ログイン・権限を確かめる（FR-01、security-threat-model.md）。
 # 操作ごとに access で「誰ができるか」を宣言する。宣言のない操作は 403（初期値は拒否）。
-#   :public だれでも / :device 登録した端末
+#   :public だれでも / :device 登録した端末 / :session ログイン中 / :operator 入力担当 / :manager 入力担当が管理者
 module Authentication
   extend ActiveSupport::Concern
 
   DEVICE_COOKIE = "__Host-zaiko_device"
+  SESSION_COOKIE = "__Host-zaiko_session"
+  COOKIE_OPTIONS = { path: "/", httponly: true, secure: true, same_site: :lax }.freeze
 
   class Required < StandardError; end
+  class OperatorRequired < StandardError; end
 
   included do
     include ActionController::Cookies
     class_attribute :access_levels, default: {}
     before_action :authorize
     rescue_from(Required) { render_error(401, :unauthenticated) }
+    rescue_from(OperatorRequired) { render_error(403, :operator_required) }
   end
 
   class_methods do
@@ -21,6 +25,9 @@ module Authentication
 
   private
 
+  attr_reader :current_session, :current_operator
+
+  def now = @now ||= Time.current
   def current_store = current_device.store
   def current_device = @current_device ||= Device.usable.find_by_token(cookies[DEVICE_COOKIE])
 
@@ -28,5 +35,21 @@ module Authentication
     level = access_levels[action_name.to_sym] or raise ServiceError::Forbidden
     return if level == :public
     raise Required unless current_device&.store&.active?
+    return if level == :device
+
+    resume_session
+    return if level == :session
+    raise OperatorRequired if current_operator.nil?
+    raise ServiceError::Forbidden if level == :manager && !current_operator.manager?
+  end
+
+  def resume_session
+    session = Session.find_by_token(cookies[SESSION_COOKIE])
+    raise Required unless session&.usable?(now) && session.device_id == current_device.id
+    session.record_use!(now)
+    @current_session = session
+    @current_operator = session.current_operator(now)
+  rescue ActiveRecord::RecordNotFound # 確かめている間にログアウトされた
+    raise Required
   end
 end

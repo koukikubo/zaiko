@@ -5,6 +5,13 @@ module AuthenticationHelpers
     device
   end
 
+  # ログインした状態にする
+  def sign_in(staff, device: create(:device, store: staff.store))
+    use_device(device)
+    session = Session.start!(device:, staff:, now: Time.current)
+    cookies[Authentication::SESSION_COOKIE] = session.token
+  end
+
   def error_code = response.parsed_body.dig("error", "code")
 end
 
