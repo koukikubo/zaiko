@@ -69,6 +69,9 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 | `name_kana` | よみがな | string(100) | 不可 | — | 並び替え用 |
 | `role` | 役割 | string(20) | 不可 | `'staff'` | CHECK `role IN ('manager','staff')` |
 | `password_digest` | パスワード | string | 不可 | — | `has_secure_password` が使う |
+| `pin_digest` | PIN | string | 可 | — | 入力担当の切り替え用。数字4〜6桁を bcrypt で保存する。未設定なら NULL |
+| `failed_attempts` | 続けて失敗した回数 | integer | 不可 | 0 | パスワードと PIN を合わせて数える。CHECK `>= 0` |
+| `locked_until` | ロックの期限 | datetime(6) | 可 | — | 5回続けて失敗したら15分後。過ぎるまで、正しい値でもログイン・切り替えできない |
 | `active` | 有効 | boolean | 不可 | true | 無効のスタッフはログインできない |
 | `lock_version` | — | integer | 不可 | 0 | — |
 
