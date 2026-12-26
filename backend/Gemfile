@@ -40,7 +40,7 @@ gem "prawn", "~> 2.5"
 gem "csv"
 
 group :development, :test do
-  gem "rspec-rails", "~> 8.0.0"
+  gem "rspec-rails", "~> 8.1.0"
   # テストデータを作る工場
   gem "factory_bot_rails"
 
