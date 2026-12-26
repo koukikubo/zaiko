@@ -5,6 +5,7 @@ module Api
       include Authentication
 
       MAX_LINES = 500
+      PAGE_SIZE = 100
 
       private
 
@@ -24,6 +25,13 @@ module Api
       # サービスに渡す行。版は画面が見ていたものにする（比べるのは、サービスが鍵をかけた後）
       def with_sent_version(scope)
         scope.find(params[:id]).tap { require_version(it) }.tap { it.lock_version = params[:lock_version].to_i }
+      end
+
+      # 一覧を PAGE_SIZE 件ずつ返す。1件多く読み、続きがあるかを見る
+      def render_page(key, records, &to_json)
+        page = params[:page].to_i.clamp(1, 10_000)
+        found = records.offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE + 1).to_a
+        render json: { key => found.first(PAGE_SIZE).map(&to_json), next_page: (page + 1 if found.size > PAGE_SIZE) }
       end
 
       # 明細の配列。多すぎる明細で処理を長引かせない（脅威モデル D4）
