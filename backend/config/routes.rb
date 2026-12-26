@@ -6,6 +6,7 @@ Rails.application.routes.draw do
         resource :operator, only: %i[update destroy] do
           put :pin, action: :set_pin
         end
+        resources :devices, only: %i[index create destroy]
         resources :login_staffs, only: :index
       end
     end
