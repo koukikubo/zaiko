@@ -23,15 +23,11 @@ RSpec.describe "/api/v1/items", type: :request do
     end
   end
 
-  it "在庫の記録がある商品は、在庫単位を変えられない" do
+  it "在庫単位は、登録した後は変えられない" do
     unit = create(:code_value, code_type: item.base_unit.code_type)
-    location = create(:stock_location, store:)
-    InventoryLedgerEntry.create!(store:, item:, stock_location: location, business_date: Date.new(2026, 12, 16),
-                                 operation_id: SecureRandom.uuid, entry_type: "transfer_in", quantity: 1, unit_cost: 0,
-                                 recorded_by: manager)
-    patch "/api/v1/items/#{item.id}", params: { base_unit_code_id: unit.id, lock_version: 0 }, headers: sign_in(manager),
-                                      as: :json
+    patch "/api/v1/items/#{item.id}", params: { base_unit_code_id: unit.id, key_item: true, lock_version: 0 },
+                                      headers: sign_in(manager), as: :json
 
-    expect(response.parsed_body.dig("error", "details")).to eq [ { "field" => "base_unit", "code" => "in_use" } ]
+    expect(response.parsed_body["item"]).to include("base_unit_code_id" => item.base_unit_code_id, "key_item" => true)
   end
 end
