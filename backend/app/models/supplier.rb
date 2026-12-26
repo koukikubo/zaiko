@@ -1,5 +1,7 @@
 # 仕入先（FR-03）。発注書の宛名と、FAX などの発注方法を持つ。
 class Supplier < ApplicationRecord
+  include Audited
+
   PHONE_FORMAT = /\A[0-9+\-() ]+\z/
 
   belongs_to :store

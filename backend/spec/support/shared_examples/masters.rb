@@ -28,6 +28,8 @@ RSpec.shared_examples "マスタの API" do
   it "無効にすると一覧から消え、別の店舗のものは 404" do
     send_as(manager, :patch, "#{path}/#{record.id}", active: false, lock_version: record.try(:lock_version))
     expect(response.status).to eq 200
+    expect(AuditEvent.where(event: "updated").last)
+      .to have_attributes(subject: record, staff: manager, login_staff: manager, device: be_present, changed_values: include("active" => [ true, false ]))
     get path
     expect(body.pluck("id")).not_to include(record.id)
     get "#{path}?include_inactive=true"

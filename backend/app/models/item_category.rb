@@ -1,5 +1,7 @@
 # 商品カテゴリ（FR-02）。大分類 → 中分類 → 小分類の3段の木。
 class ItemCategory < ApplicationRecord
+  include Audited
+
   belongs_to :store
   belongs_to :parent, class_name: "ItemCategory", optional: true
   has_many :children, class_name: "ItemCategory", foreign_key: :parent_id, dependent: :restrict_with_exception,
