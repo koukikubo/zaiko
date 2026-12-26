@@ -31,13 +31,15 @@ RSpec.describe Receipts::SaveOffOrder do
     expect(ReceiptLine.count).to eq 1
   end
 
-  it "置き場所と違う商品・別の仕入先の商品・別の店舗の場所やスタッフは断り、何も残さない" do
+  it "置き場所と違う商品・別の仕入先の商品・別の店舗の場所やスタッフ・無効な仕入先は断り、何も残さない" do
     other_placement = { stock_location_item_id: create(:stock_location_item).id }
 
     expect { save(line, line(item: create(:item, store:))) }.to raise_error(ActiveRecord::RecordInvalid)
     expect { save(line(supplier_item_id: create(:supplier_item, store:).id)) }.to raise_error(ActiveRecord::RecordNotFound)
     expect { save(line(**other_placement)) }.to raise_error(ActiveRecord::RecordNotFound)
     expect { save(line, staff: create(:staff)) }.to raise_error(ServiceError::Forbidden)
+    supplier_item.supplier.update!(active: false)
+    expect { save(line) }.to raise_error(ActiveRecord::RecordNotFound)
     expect(Receipt.count).to eq 0
   end
 end
