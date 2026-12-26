@@ -7,6 +7,7 @@ class StockLocationItem < ApplicationRecord
 
   validates :item_id, uniqueness: { scope: :stock_location_id }
   validates :par_quantity, numericality: { greater_than_or_equal_to: 0, less_than: 10**9 }
+  validates :par_quantity, decimal_places: -> { it.item&.base_unit }
   validates :allocation_order, numericality: { only_integer: true }
   validates :active, inclusion: { in: [ true, false ] }
 end

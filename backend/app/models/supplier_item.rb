@@ -13,6 +13,8 @@ class SupplierItem < ApplicationRecord
   validates :is_primary, uniqueness: { scope: :item_id }, if: :is_primary?
   validates :units_per_purchase, numericality: { greater_than: 0, less_than: 10**9 }
   validates :unit_price, numericality: { greater_than_or_equal_to: 0, less_than: 10**10 }
+  validates :units_per_purchase, decimal_places: -> { it.item&.base_unit }
+  validates :unit_price, decimal_places: 2
   validates :is_primary, :active, inclusion: { in: [ true, false ] }
   validate :primary_must_be_active
   validate :price_change_must_be_recorded, if: :unit_price_changed?

@@ -18,6 +18,9 @@ class CodeValue < ApplicationRecord
   validate :parent_must_be_child_of_same_type
   validate :code_type_must_not_change, on: :update
 
+  # この単位の数量で使える小数の桁。決まりがなければ店舗の設定に従う
+  def quantity_places = decimal_places || (store.decimal_enabled? ? store.decimal_places : 0)
+
   private
 
   # 階層は「子」と「孫」の2段まで。孫の親は同じ基本コードの子であること

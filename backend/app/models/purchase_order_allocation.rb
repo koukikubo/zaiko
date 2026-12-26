@@ -7,6 +7,7 @@ class PurchaseOrderAllocation < ApplicationRecord
 
   validates :stock_location_item_id, uniqueness: { scope: :purchase_order_line_id }
   validates :planned_quantity, numericality: { greater_than: 0, less_than: 10**9 }
+  validates :planned_quantity, decimal_places: -> { it.stock_location_item&.item&.base_unit }
   validates :from_unchecked, inclusion: { in: [ true, false ] }
   validate :destination_must_be_for_same_item
 
