@@ -52,7 +52,15 @@ URL はすべて `/api/v1` から始まる。共通の決まりは [共通方針
 | `GET /receipts/:id/shortage` | 全員 | 不足のときの、場所ごとの数の案（`supplier_item_id`、`received_quantity` は届いた合計） |
 | `PATCH /receipts/:id` ★ | 入力担当 | 途中保存。`lines: [{ id, received_quantity, diff_code_id, unit_price }]`。予定と違えば理由が必須 |
 | `POST /receipts/:id/complete` ★ | 入力担当 | 仕分完了。仕入を台帳に記録する |
-| `GET /inventory_ledger_entries` | 全員 | 受払台帳。`?item_id=`・`?stock_location_id=`・`?business_date=` で絞る |
+| `GET /inventory_ledger_entries` | 全員 | 受払台帳。`?item_id=`・`?stock_location_id=`・`?business_date=`・`?entry_type=loss` などで絞る |
+| `POST /inventory_ledger_entries/record_loss` | 入力担当 | ロスを登録する（`stock_location_item_id`、`quantity` は減った数、`reason_code_id`、`operation_id` は画面が作る UUID）。確かめることがあれば 422 `confirmation_required`（下の表） |
 | `POST /inventory_ledger_entries/:id/correct` | 管理者 | 訂正する（`correct_quantity`、`reason_code_id`）。同じ行は1回だけ |
 
-`unit_price` は、マスタの単価が 0 のときだけ使い、マスタにも反映する。確定・仕分完了・取り消しの二度押しは、エラーにせず同じ結果を返す。
+`unit_price` は、マスタの単価が 0 のときだけ使い、マスタにも反映する。確定・仕分完了・取り消し・ロス登録の二度押しは、エラーにせず同じ結果を返す。
+
+| ロス登録で確かめること（`error.details[].code`） | 画面での聞き方 |
+|---|---|
+| `exceeds_stock` | 帳簿の在庫（`stock_quantity`）より多い。数はまちがいないか |
+| `already_counted` | 今日の在庫チェックで数え終わっている。数えた後に出たロスか（数える前のロスなら、もう帳簿に入っている） |
+
+よければ、`acknowledged: ["exceeds_stock"]` のように確かめた項目を足して、同じ `operation_id` で送り直す。
