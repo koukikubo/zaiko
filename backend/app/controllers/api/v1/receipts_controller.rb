@@ -21,8 +21,8 @@ module Api
         raise ActiveRecord::RecordNotFound if lines.empty?
 
         received = parse_decimal(params.expect(:received_quantity))
-        return render_error(422, :validation_failed, details: [ { field: :received_quantity, code: :out_of_plan } ]) unless
-          received&.between?(0, lines.sum(&:planned_quantity))
+        problem = shortage_problem(lines, received)
+        return render_error(422, :validation_failed, details: [ { field: :received_quantity, code: problem } ]) if problem
 
         quantities = Receipts::DistributeShortage.call(slots: lines.map { shortage_slot(it) }, received:)
         render json: { lines: quantities.map { |id, received_quantity| { id:, received_quantity: } } }
@@ -46,6 +46,12 @@ module Api
       private
 
       def scope = Receipt.where(store: current_store)
+
+      def shortage_problem(lines, received)
+        return :out_of_plan unless received&.between?(0, lines.sum(&:planned_quantity))
+
+        :too_many_decimals if received.scale > lines.first.supplier_item.item.base_unit.quantity_places
+      end
 
       def shortage_slot(line)
         Receipts::DistributeShortage::Slot.new(key: line.id, planned: line.planned_quantity,

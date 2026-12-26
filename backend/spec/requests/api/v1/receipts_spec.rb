@@ -40,7 +40,8 @@ RSpec.describe "/api/v1/receipts", type: :request do
       .to eq [ { "id" => first, "received_quantity" => "24.0" }, { "id" => second, "received_quantity" => "6.0" } ]
     expect(ReceiptLine.pluck(:received_quantity)).to eq [ 24, 24 ]
 
-    %w[49 -1 x NaN].each do |received_quantity|
+    supplier_item.item.base_unit.update!(decimal_places: 0)
+    %w[49 -1 x NaN 30.5].each do |received_quantity|
       get path, params: { supplier_item_id: supplier_item.id, received_quantity: }
       expect(response.status).to eq 422
     end
