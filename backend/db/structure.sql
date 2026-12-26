@@ -565,6 +565,45 @@ CREATE TABLE public.schema_migrations (
 
 
 --
+-- Name: sessions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sessions (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    device_id bigint NOT NULL,
+    staff_id bigint NOT NULL,
+    operator_staff_id bigint,
+    operator_active_at timestamp(6) without time zone,
+    token_digest character varying(64) NOT NULL,
+    last_used_at timestamp(6) without time zone NOT NULL,
+    expires_at timestamp(6) without time zone NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT sessions_operator_complete CHECK (((operator_staff_id IS NULL) = (operator_active_at IS NULL)))
+);
+
+
+--
+-- Name: sessions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.sessions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: sessions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.sessions_id_seq OWNED BY public.sessions.id;
+
+
+--
 -- Name: staffs; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -897,6 +936,13 @@ ALTER TABLE ONLY public.receipts ALTER COLUMN id SET DEFAULT nextval('public.rec
 
 
 --
+-- Name: sessions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sessions ALTER COLUMN id SET DEFAULT nextval('public.sessions_id_seq'::regclass);
+
+
+--
 -- Name: staffs id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1056,6 +1102,14 @@ ALTER TABLE ONLY public.receipts
 
 ALTER TABLE ONLY public.schema_migrations
     ADD CONSTRAINT schema_migrations_pkey PRIMARY KEY (version);
+
+
+--
+-- Name: sessions sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sessions
+    ADD CONSTRAINT sessions_pkey PRIMARY KEY (id);
 
 
 --
@@ -1373,6 +1427,34 @@ CREATE UNIQUE INDEX index_receipts_on_store_id_and_id ON public.receipts USING b
 
 
 --
+-- Name: index_sessions_on_store_id_and_device_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_sessions_on_store_id_and_device_id ON public.sessions USING btree (store_id, device_id);
+
+
+--
+-- Name: index_sessions_on_store_id_and_operator_staff_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_sessions_on_store_id_and_operator_staff_id ON public.sessions USING btree (store_id, operator_staff_id);
+
+
+--
+-- Name: index_sessions_on_store_id_and_staff_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_sessions_on_store_id_and_staff_id ON public.sessions USING btree (store_id, staff_id);
+
+
+--
+-- Name: index_sessions_on_token_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_sessions_on_token_digest ON public.sessions USING btree (token_digest);
+
+
+--
 -- Name: index_staffs_on_store_id_and_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1623,6 +1705,14 @@ ALTER TABLE ONLY public.inventory_ledger_entries
 
 
 --
+-- Name: sessions fk_rails_3c97245f71; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sessions
+    ADD CONSTRAINT fk_rails_3c97245f71 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: inventory_count_lines fk_rails_3d86f2122d; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1700,6 +1790,14 @@ ALTER TABLE ONLY public.purchase_order_allocations
 
 ALTER TABLE ONLY public.purchase_orders
     ADD CONSTRAINT fk_rails_67d8c2a401 FOREIGN KEY (store_id, issued_by_staff_id) REFERENCES public.staffs(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: sessions fk_rails_709fb1cb38; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sessions
+    ADD CONSTRAINT fk_rails_709fb1cb38 FOREIGN KEY (store_id, device_id) REFERENCES public.devices(store_id, id) ON DELETE RESTRICT;
 
 
 --
@@ -1895,6 +1993,14 @@ ALTER TABLE ONLY public.inventory_counts
 
 
 --
+-- Name: sessions fk_rails_f7e8086157; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sessions
+    ADD CONSTRAINT fk_rails_f7e8086157 FOREIGN KEY (store_id, staff_id) REFERENCES public.staffs(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- Name: inventory_ledger_entries fk_rails_f819d61aa3; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1927,12 +2033,21 @@ ALTER TABLE ONLY public.receipt_lines
 
 
 --
+-- Name: sessions fk_sessions_operator; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sessions
+    ADD CONSTRAINT fk_sessions_operator FOREIGN KEY (store_id, operator_staff_id) REFERENCES public.staffs(store_id, id) ON DELETE RESTRICT;
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000026'),
 ('20261225000025'),
 ('20261225000024'),
 ('20261225000023'),

@@ -90,6 +90,18 @@ ER図の `closed_weekdays`（ビット）は、読みやすさを優先して整
 
 - UNIQUE(`token_digest`)、UNIQUE(`store_id`, `id`)
 
+### 2.4 `sessions`（端末のログイン）
+
+| カラム | 日本語名 | 型 | NULL | DEFAULT | 制約・説明 |
+|---|---|---|---|---|---|
+| `store_id`・`device_id`・`staff_id` | 店舗・端末・ログインした人 | bigint | 不可 | — | 複合 FK → devices・staffs |
+| `operator_staff_id`・`operator_active_at` | 入力担当・最後に操作した時刻 | bigint・datetime(6) | 可 | — | 複合 FK → staffs。未選択なら両方 NULL（CHECK）。10分で未選択に戻る |
+| `token_digest` | トークンのハッシュ | string(64) | 不可 | — | UNIQUE。devices と同じ |
+| `last_used_at` | 最後に使った時刻 | datetime(6) | 不可 | — | 4時間使わなければ切れる |
+| `expires_at` | 期限 | datetime(6) | 不可 | — | ログインから16時間 |
+
+業務の記録ではないので、「行は削除しない」の例外とする。ログアウト・無効化のときに行を消し、その場で使えなくする。
+
 ---
 
 ## 3. 基本コード
