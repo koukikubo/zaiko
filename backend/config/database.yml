@@ -18,6 +18,11 @@ default: &default
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # 1つの処理が鍵や接続を握り続けて、ほかの人を止めないようにする（脅威モデル D5）
+  variables:
+    lock_timeout: 5s
+    statement_timeout: <%= ENV.fetch("DB_STATEMENT_TIMEOUT", "15s") %> # 時間のかかる Migration では延ばす
+    idle_in_transaction_session_timeout: 60s
 
 development: &development
   <<: *default

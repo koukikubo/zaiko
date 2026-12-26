@@ -153,6 +153,7 @@ PDF の作成・FAX・お知らせ・外部への通信は、トランザクシ�
 | 422 | `invalid_pin`・`invalid_password` | 入力担当の切り替え・PIN の設定での失敗。ログインは切れない |
 | 429 | `rate_limited` | 回数の上限を超えた |
 | 500 | `internal_error` | 予期しない失敗。中身（SQL・スタックトレース・例外名）は返さず、記録だけ残す |
+| 503 | `timeout` | DB の処理が上限の時間（`statement_timeout` 15秒）を超えた。鍵待ちの上限（`lock_timeout` 5秒）を超えたときは 409 `conflict` |
 
 - 変換は `ApplicationController` の `rescue_from` に1か所でまとめる。
 - DB の例外（`ActiveRecord::RecordNotUnique`・`InvalidForeignKey`・`StaleObjectError` など）も、ここで上の形に直す。

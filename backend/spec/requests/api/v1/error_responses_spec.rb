@@ -24,6 +24,7 @@ RSpec.describe "API error responses", type: :request do
     stale => [ 409, "stale_object" ],
     invalid => [ 422, "validation_failed" ],
     ActiveRecord::CheckViolation.new("secret") => [ 422, "validation_failed" ],
+    ActiveRecord::QueryCanceled.new("secret") => [ 503, "timeout" ],
     ActionController::ParameterMissing.new(:secret) => [ 400, "bad_request" ]
   }.each do |exception, (status, code)|
     it "#{exception.class} を #{status} #{code} にし、例外の中身を返さない" do

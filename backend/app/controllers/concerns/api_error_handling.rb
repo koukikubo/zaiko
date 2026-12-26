@@ -15,6 +15,7 @@ module ApiErrorHandling
     not_found: "指定されたリソースが見つかりません。",
     stale_object: "ほかの人が先に変更しました。読み込み直してください。",
     conflict: "今の状態ではこの操作はできません。読み込み直してください。",
+    timeout: "時間がかかりすぎたため中止しました。範囲をせまくするか、しばらく待ってからやり直してください。",
     validation_failed: "入力内容を確認してください。",
     confirmation_required: "確かめることがあります。よければ、もう一度送ってください。",
     precondition_failed: "先に済ませる必要がある作業が残っています。"
@@ -28,6 +29,7 @@ module ApiErrorHandling
     rescue_from(ActiveRecord::StaleObjectError) { render_error(409, :stale_object) }
     rescue_from(ServiceError::Conflict, ActiveRecord::RecordNotUnique, ActiveRecord::LockWaitTimeout,
                 ActiveRecord::Deadlocked) { render_error(409, :conflict) }
+    rescue_from(ActiveRecord::QueryCanceled) { render_error(503, :timeout) }
     rescue_from(ActiveRecord::RecordInvalid) { render_error(422, :validation_failed, details: error_details(it.record)) }
     rescue_from(ActiveRecord::InvalidForeignKey, ActiveRecord::CheckViolation, ActiveRecord::NotNullViolation,
                 ActiveRecord::RangeError) { render_error(422, :validation_failed) }
