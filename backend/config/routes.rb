@@ -10,6 +10,7 @@ Rails.application.routes.draw do
         resources :staffs, only: [] do
           post :deactivate, on: :member
         end
+        resources :suppliers, only: %i[index show]
         resources :login_staffs, only: :index
       end
     end
