@@ -5,6 +5,7 @@ module ApiErrorHandling
 
   MESSAGES = {
     bad_request: "リクエストの形が正しくありません。",
+    unauthenticated: "ログインしてください。",
     forbidden: "この操作をする権限がありません。",
     not_found: "指定されたリソースが見つかりません。",
     stale_object: "ほかの人が先に変更しました。読み込み直してください。",

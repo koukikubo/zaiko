@@ -1,0 +1,32 @@
+# すべての API の入口で、端末・ログイン・権限を確かめる（FR-01、security-threat-model.md）。
+# 操作ごとに access で「誰ができるか」を宣言する。宣言のない操作は 403（初期値は拒否）。
+#   :public だれでも / :device 登録した端末
+module Authentication
+  extend ActiveSupport::Concern
+
+  DEVICE_COOKIE = "__Host-zaiko_device"
+
+  class Required < StandardError; end
+
+  included do
+    include ActionController::Cookies
+    class_attribute :access_levels, default: {}
+    before_action :authorize
+    rescue_from(Required) { render_error(401, :unauthenticated) }
+  end
+
+  class_methods do
+    def access(level, *actions) = self.access_levels = access_levels.merge(actions.index_with(level))
+  end
+
+  private
+
+  def current_store = current_device.store
+  def current_device = @current_device ||= Device.usable.find_by_token(cookies[DEVICE_COOKIE])
+
+  def authorize
+    level = access_levels[action_name.to_sym] or raise ServiceError::Forbidden
+    return if level == :public
+    raise Required unless current_device&.store&.active?
+  end
+end
