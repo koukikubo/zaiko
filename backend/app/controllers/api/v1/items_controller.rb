@@ -14,7 +14,7 @@ module Api
       end
 
       def create_record(attributes) = Items::Create.call(store: current_store, attributes:)
-      def update_record(item, attributes) = item.update!(attributes.except(:base_unit_code_id))
+      def update_record(item, attributes) = Items::Update.call(item:, attributes:)
     end
   end
 end
