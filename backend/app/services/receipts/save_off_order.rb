@@ -13,6 +13,7 @@ module Receipts
         existing = Receipt.find_by(store:, idempotency_key:, purchase_order_id: nil)
         next existing if existing
 
+        supplier = Supplier.where(store:, active: true).find(supplier.id)
         receipt = Receipt.create!(store:, supplier:, idempotency_key:, business_date: BusinessDate.at(now, store:))
         receipt.tap { new(it, lines).create_lines }
       end
