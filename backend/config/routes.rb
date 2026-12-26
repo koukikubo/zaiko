@@ -21,7 +21,9 @@ Rails.application.routes.draw do
         resources :supplier_items, only: masters do
           post :make_primary, on: :member
         end
-        resources :inventory_counts, only: %i[index show create]
+        resources :inventory_counts, only: masters do
+          post :confirm, on: :member
+        end
         resources :login_staffs, only: :index
       end
     end
