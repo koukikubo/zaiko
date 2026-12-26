@@ -6,6 +6,8 @@ module ApiErrorHandling
   MESSAGES = {
     bad_request: "リクエストの形が正しくありません。",
     unauthenticated: "ログインしてください。",
+    invalid_credentials: "名前またはパスワードが違います。続けて失敗すると、しばらくログインできません。",
+    rate_limited: "回数が多すぎます。しばらく待ってからやり直してください。",
     operator_required: "入力担当を選んでください。",
     forbidden: "この操作をする権限がありません。",
     not_found: "指定されたリソースが見つかりません。",
@@ -17,6 +19,7 @@ module ApiErrorHandling
 
   included do
     rescue_from(ActionController::ParameterMissing) { render_error(400, :bad_request) }
+    rescue_from(ActionController::TooManyRequests) { render_error(429, :rate_limited) }
     rescue_from(ServiceError::Forbidden) { render_error(403, :forbidden) }
     rescue_from(ActiveRecord::RecordNotFound) { render_error(404, :not_found) }
     rescue_from(ActiveRecord::StaleObjectError) { render_error(409, :stale_object) }

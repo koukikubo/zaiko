@@ -49,6 +49,7 @@ module Staffs
       failures = @staff.failed_attempts + 1
       if failures >= MAX_FAILURES
         @staff.update_columns(failed_attempts: 0, locked_until: @now + LOCK_PERIOD)
+        AuditLog.write("staff_locked", staff_id: @staff.id)
       else
         @staff.update_columns(failed_attempts: failures)
       end
