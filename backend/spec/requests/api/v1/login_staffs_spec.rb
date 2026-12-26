@@ -22,6 +22,13 @@ RSpec.describe "GET /api/v1/login_staffs", type: :request do
     expect(response.status).to eq 401
   end
 
+  it "無効な店舗の端末には 401" do
+    use_device(device).store.update!(active: false)
+    get "/api/v1/login_staffs"
+
+    expect(response.status).to eq 401
+  end
+
   it "誰ができるかを宣言していない操作は 403（初期値は拒否）" do
     use_device(device)
     allow_any_instance_of(Api::V1::LoginStaffsController).to receive(:access_levels).and_return({})
