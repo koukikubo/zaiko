@@ -1,0 +1,28 @@
+#!/bin/bash -e
+# バックアップから本当に戻せるかを確かめる。別の名前の空の DB に戻し、中身を調べてから消す。元の DB には触らない。
+#   使い方: PGHOST=… PGUSER=… PGPASSWORD=… bin/restore-check backup.dump   （backup.dump は pg_dump -Fc で作ったもの）
+dump=${1:?"バックアップのファイルを指定してください"}
+db="restore_check_$(date +%Y%m%d%H%M%S)"
+
+createdb "$db"
+trap 'dropdb --if-exists "$db"' EXIT
+pg_restore --exit-on-error --no-owner --no-privileges -d "$db" "$dump"
+
+q() { psql -X -d "$db" -v ON_ERROR_STOP=1 -At -c "$1"; }
+
+# 1つずつ変数に入れる。echo の中で呼ぶと、SQL の失敗を見落とす
+triggers=$(q "SELECT count(*) FROM pg_trigger WHERE tgname LIKE '%_append_only' AND tgenabled = 'O'")
+stores=$(q "SELECT count(*) FROM stores")
+version=$(q "SELECT max(version) FROM schema_migrations")
+ledger=$(q "SELECT count(*) || ' 行、合計 ' || coalesce(sum(quantity), 0) || '、最後の記録 ' || coalesce(max(created_at)::text, 'なし') FROM inventory_ledger_entries")
+audits=$(q "SELECT count(*) FROM audit_events")
+orders=$(q "SELECT count(*) FROM purchase_orders")
+
+# 台帳と操作の記録を書き換えさせないトリガーも戻っていること
+[ "$triggers" = 2 ] || { echo "NG: 追記のみのトリガーが $triggers 個しかない"; exit 1; }
+[ "$stores" -gt 0 ] || { echo "NG: 店舗が1件もない"; exit 1; }
+
+echo "Migration の版: $version"
+echo "台帳: $ledger"
+echo "操作の記録: $audits 行、発注書: $orders 枚"
+echo "OK: 戻せました"
