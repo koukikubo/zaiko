@@ -35,6 +35,9 @@ Rails.application.routes.draw do
             post :complete
           end
         end
+        resources :inventory_ledger_entries, only: :index do
+          post :correct, on: :member
+        end
         resources :login_staffs, only: :index
       end
     end
