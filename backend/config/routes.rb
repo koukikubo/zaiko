@@ -24,6 +24,7 @@ Rails.application.routes.draw do
         resources :inventory_counts, only: masters do
           post :confirm, on: :member
         end
+        resource :purchase_order_proposal, only: :show
         resources :login_staffs, only: :index
       end
     end
