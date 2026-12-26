@@ -25,6 +25,26 @@ RSpec.describe InventoryLedgerEntries::RecordLoss do
     expect(StockQuantities.call(store:).values).to eq [ 3 ]
   end
 
+  it "帳簿の在庫より多ければ確かめてもらい、わかったうえなら登録する" do
+    expect { record(6) }.to raise_error(ServiceError::ConfirmationRequired) do |error|
+      expect(error.details).to eq [ { code: :exceeds_stock, stock_quantity: 5 } ]
+    end
+    expect(losses).to be_empty
+    expect(record(5)).to be_persisted
+    expect(record(1, operation_id: SecureRandom.uuid, acknowledged: [ "exceeds_stock" ]).quantity).to eq(-1)
+  end
+
+  it "その日に数え終わった場所なら、二重に減らさないよう確かめてもらう" do
+    inventory_count = create(:inventory_count, store:, stock_location: placement.stock_location, status: "confirmed",
+                                               business_date: Date.new(2026, 12, 15), confirmed_at: now)
+    create(:inventory_count_line, store:, inventory_count:, stock_location_item: placement, counted_quantity: 5)
+
+    expect { record(6, acknowledged: [ "exceeds_stock" ]) }.to raise_error(ServiceError::ConfirmationRequired) do |error|
+      expect(error.details).to eq [ { code: :already_counted } ]
+    end
+    expect(record(1, acknowledged: [ "already_counted" ])).to be_persisted
+  end
+
   it "0 以下・単位より細かい数・理由の種類違い・別の店舗のスタッフは断る" do
     placement.item.base_unit.update!(decimal_places: 0)
     other_reason = create(:code_value, code_type: create(:code_type, store:, code: CodeType::CORRECTION_REASON))
