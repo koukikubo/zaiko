@@ -9,9 +9,9 @@ RSpec.describe "/api/v1/staffs", type: :request do
   it "管理者がスタッフを無効にすると、その人は次の要求から 401" do
     sign_in(staff)
     cookie_values = [ Authentication::DEVICE_COOKIE, Authentication::SESSION_COOKIE ].index_with { cookies[it] }
-    expect(AuditLog).to receive(:write).with("staff_deactivated", hash_including(login_staff_id: manager.id, target_id: staff.id))
     deactivate(staff, by: manager)
     expect(response.status).to eq 200
+    expect(AuditEvent.last).to have_attributes(subject: staff, staff: manager, changed_values: { "active" => [ true, false ] })
 
     cookie_values.each { |name, value| cookies[name] = value }
     get "/api/v1/session"

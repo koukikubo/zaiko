@@ -39,13 +39,14 @@ RSpec.describe "POST /api/v1/session", type: :request do
     expect(Session.count).to eq 0
   end
 
-  it "成功・失敗をログに残す。パスワードは残さない" do
+  it "成功・失敗を、ログと操作の記録に残す。パスワードは残さない" do
     lines = []
     allow(Rails.logger).to receive(:info) { |line| lines << line }
     [ "correct-horse-battery", "wrong" ].each { login(password: it) }
 
     expect(lines.grep(/audit/)).to match [ /"login".*"staff_id":#{staff.id}/, /"login_failed".*"staff_id":#{staff.id}/ ]
     expect(lines.join).not_to include("correct-horse-battery")
+    expect(AuditEvent.last(2)).to match [ have_attributes(event: "login", staff:, device: be_present), have_attributes(event: "login_failed", staff:) ]
   end
 
   it "同じ端末から20回を超えると 429" do
