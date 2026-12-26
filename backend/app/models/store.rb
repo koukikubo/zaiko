@@ -8,6 +8,7 @@ class Store < ApplicationRecord
   has_many :staffs, dependent: :restrict_with_exception
   has_many :devices, dependent: :restrict_with_exception
   has_many :code_types, dependent: :restrict_with_exception
+  has_many :code_values, dependent: :restrict_with_exception
   has_many :item_categories, dependent: :restrict_with_exception
   has_many :stock_locations, dependent: :restrict_with_exception
   has_many :items, dependent: :restrict_with_exception
