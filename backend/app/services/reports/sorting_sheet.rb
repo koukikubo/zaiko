@@ -1,9 +1,10 @@
 # 仕分け表（FR-18）。届く日の納品を、入れる保管場所ごとに並べる。仕分けする人は、これを見て置くだけでよい。
+# from_unchecked: 前の晩に数えなかったので、いつもの量で決めた予定（「未確認」と表示する）。
 # 数は発注のときに決めた振り分け予定。取り消した発注書は出さない。
 module Reports
   class SortingSheet
     Place = Data.define(:name, :lines)
-    Line = Data.define(:item, :quantity, :unit, :supplier)
+    Line = Data.define(:item, :quantity, :unit, :supplier, :from_unchecked)
 
     def initialize(store:, delivery_date:)
       @store = store
@@ -30,7 +31,7 @@ module Reports
     def line(allocation)
       item = allocation.stock_location_item.item
       Line.new(item: item.name, quantity: allocation.planned_quantity, unit: item.base_unit.name,
-               supplier: allocation.purchase_order_line.purchase_order.supplier.name)
+               supplier: allocation.purchase_order_line.purchase_order.supplier.name, from_unchecked: allocation.from_unchecked)
     end
   end
 end

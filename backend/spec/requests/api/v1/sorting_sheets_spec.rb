@@ -19,14 +19,14 @@ RSpec.describe "/api/v1/sorting_sheet", type: :request do
   it "届く日の振り分け予定を、保管場所の並び順に返す。取り消し・別の日・別の店舗のものは出さない" do
     shelf, fridge = [ [ "棚", 2 ], [ "冷蔵庫", 1 ] ].map { |name, sort_order| create(:stock_location, store:, name:, sort_order:) }
     allocate(shelf, 3)
-    allocate(fridge, "1.5")
+    allocate(fridge, "1.5").update!(from_unchecked: true)
     allocate(shelf, 9, status: "cancelled")
     allocate(shelf, 9, delivery_date: date + 1)
     create(:purchase_order_allocation)
 
     get "/api/v1/sorting_sheet", params: { delivery_date: "2026-12-16" }
     expect(places.map { [ it["name"], it["lines"].pluck("quantity") ] }).to eq [ [ "冷蔵庫", [ "1.5" ] ], [ "棚", [ "3.0" ] ] ]
-    expect(places.first["lines"].sole).to include("item" => be_present, "unit" => "本", "supplier" => be_present)
+    expect(places.first["lines"].sole).to include("item" => be_present, "unit" => "本", "supplier" => be_present, "from_unchecked" => true)
   end
 
   it "日付がまちがっていれば 400" do
