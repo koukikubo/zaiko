@@ -8,6 +8,7 @@ RSpec.describe "/api/v1/operator", type: :request do
   def switch(staff_id: other.id, pin: "0123") = put("/api/v1/operator", params: { staff_id:, pin: }, headers:, as: :json)
 
   it "PIN で入力担当を切り替える。ログインした人は変わらない" do
+    expect(AuditLog).to receive(:write).with("operator_selected", hash_including(staff_id: other.id, login_staff_id: staff.id))
     switch
 
     expect(response.parsed_body.dig("operator", "id")).to eq other.id

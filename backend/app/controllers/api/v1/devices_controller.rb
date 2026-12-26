@@ -32,7 +32,7 @@ module Api
           device.update!(revoked_at: now)
           Session.where(store: current_store, device:).delete_all
         end
-        AuditLog.write("device_revoked", device_id: device.id, staff_id: current_operator.id)
+        AuditLog.write("device_revoked", device_id: device.id, login_staff_id: current_session.staff_id, staff_id: current_operator.id)
         head :no_content
       end
     end
