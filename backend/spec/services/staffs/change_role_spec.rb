@@ -7,8 +7,15 @@ RSpec.describe Staffs::ChangeRole do
   def change(staff, role, by: manager) = described_class.call(staff:, role:, by:)
 
   it "管理者が、ほかのスタッフの役割を変える" do
-    expect(change(staff, "manager")).to be_manager
-    expect(change(staff, "staff")).to be_staff
+    changed = change(staff, "manager")
+    expect(changed).to be_manager
+    expect(change(changed, "staff")).to be_staff
+  end
+
+  it "画面で開いた後に、ほかの管理者が変えていたら失敗する" do
+    Staff.find(staff.id).update!(name: "改名")
+
+    expect { change(staff, "manager") }.to raise_error(ActiveRecord::StaleObjectError)
   end
 
   it "自分自身・管理者でない人・知らない役割は失敗し、変わらない" do

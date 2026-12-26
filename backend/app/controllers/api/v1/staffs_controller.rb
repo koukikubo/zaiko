@@ -36,7 +36,7 @@ module Api
       def create_record(attributes) = scope.create!(**attributes, **params.permit(:password))
 
       def administer(event)
-        staff = yield scope.find(params[:id])
+        staff = yield scope.find(params[:id]).tap { verify_version(it) }
         AuditLog.write(event, device_id: current_device.id, login_staff_id: current_session.staff_id,
                               staff_id: current_operator.id, target_id: staff.id)
         render_record(staff)
