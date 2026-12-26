@@ -35,6 +35,35 @@ RSpec.describe PurchaseOrderProposal do
     expect(proposal).to have_attributes(lines: [], items_without_supplier: [ placement.item ])
   end
 
+  describe "同じ夜にすでに発注した分" do
+    let(:supplier_item) { create(:supplier_item, store:, item: placement.item, is_primary: true, units_per_purchase: 4) }
+
+    def order(planned, **attributes)
+      purchase_order = create(:purchase_order, :issued, store:, supplier: supplier_item.supplier, business_date: today, **attributes)
+      line = create(:purchase_order_line, store:, purchase_order:, supplier_item:)
+      create(:purchase_order_allocation, store:, purchase_order_line: line, stock_location_item: placement,
+                                         planned_quantity: planned)
+    end
+
+    it "差し引いて、まだ足りない分だけを出す。すべて発注済みなら出さない" do
+      count(2) # 不足は 8
+      allocation = order(4)
+      expect(proposal.lines.sole).to have_attributes(quantity: 1, allocations: [ have_attributes(planned: 4) ])
+
+      allocation.update!(planned_quantity: 8)
+      expect(proposal.lines).to be_empty
+    end
+
+    it "下書き・取り消した発注書・前の日の発注書は差し引かない" do
+      count(2)
+      order(8, status: "cancelled")
+      order(8, status: "draft")
+      order(8, business_date: today - 1)
+
+      expect(proposal.lines.sole.quantity).to eq 2
+    end
+  end
+
   it "足りている商品・無効な商品・別の店舗の商品は出さない" do
     count(10)
     create(:stock_location_item, store:, par_quantity: 5, item: create(:item, store:, active: false))
