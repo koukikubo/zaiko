@@ -2,16 +2,18 @@
 #
 # lines: [ { supplier_item_id:, quantity:, unit_price: 手入力の単価（マスタが 0 のときだけ使う）,
 #            allocations: [ { stock_location_item_id:, planned_quantity: } ] } ]
+# known_order_ids: 画面が知っている、今夜の発注書の ID。同じ仕入先への発注書がすでにあっても、知ったうえなら追加できる。
 # 業務日付・届く日・控え・「数えていない場所」の印は、サーバーで決める。1行でもまちがいがあれば、1枚も作らない。
 module PurchaseOrders
   class Issue
     def self.call(...) = new(...).call
 
-    def initialize(store:, staff:, lines:, now:)
+    def initialize(store:, staff:, lines:, now:, known_order_ids: [])
       @store = store
       @staff = staff
       @lines = lines
       @now = now
+      @known_order_ids = known_order_ids
     end
 
     def call
@@ -22,8 +24,8 @@ module PurchaseOrders
         business_date = BusinessDate.at(@now, store:)
         load_masters(business_date)
         @lines.group_by { @supplier_items.fetch(it[:supplier_item_id]).supplier }.map do |supplier, lines|
-          refuse_second_order(supplier, business_date)
-          order = PurchaseOrder.create!(store:, supplier:, business_date:, status: "issued", issued_by: @staff,
+          sequence = next_sequence(supplier, business_date)
+          order = PurchaseOrder.create!(store:, supplier:, business_date:, sequence:, status: "issued", issued_by: @staff,
                                         delivery_date: BusinessDate.next_open_day(business_date, store:), issued_at: @now)
           lines.each { create_line(order, it) }
           order
@@ -47,10 +49,14 @@ module PurchaseOrders
       @counted = CountedQuantities.call(store: @store, business_date:)
     end
 
-    def refuse_second_order(supplier, business_date)
-      return unless PurchaseOrder.where(supplier:, business_date:).where.not(status: "cancelled").exists?
+    # 画面が知らない発注書があれば断る。二度押しや、2人が同じ発注を出したときに、二重に注文しないため
+    def next_sequence(supplier, business_date)
+      orders = PurchaseOrder.where(supplier:, business_date:)
+      if orders.where.not(status: "cancelled").where.not(id: @known_order_ids).exists?
+        raise ServiceError::Conflict, "#{supplier.name} への #{business_date} の発注書はすでにあります"
+      end
 
-      raise ServiceError::Conflict, "#{supplier.name} への #{business_date} の発注書はすでにあります"
+      orders.maximum(:sequence).to_i + 1
     end
 
     def create_line(order, attributes)

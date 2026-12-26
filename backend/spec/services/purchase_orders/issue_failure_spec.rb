@@ -13,7 +13,7 @@ RSpec.describe PurchaseOrders::Issue, "境界値・失敗・競合" do
       allocations: [ { stock_location_item_id: placement.id, planned_quantity: planned } ] }
   end
 
-  def issue(*lines, staff: self.staff) = described_class.call(store:, staff:, lines:, now:)
+  def issue(*lines, staff: self.staff, **options) = described_class.call(store:, staff:, lines:, now:, **options)
 
   it "数えた場所には「数えていない」の印を付けない（0 と数えた場所も）" do
     ordered = line(supplier_item)
@@ -39,12 +39,14 @@ RSpec.describe PurchaseOrders::Issue, "境界値・失敗・競合" do
     expect(PurchaseOrder.count).to eq 0
   end
 
-  it "同じ仕入先へ同じ日に2回保存できない" do
+  it "同じ仕入先への2枚目は、1枚目を知っているときだけ保存できる。追加の二度押しも防ぐ" do
     lines = line(supplier_item)
-    issue(lines)
-
+    first = issue(lines).sole
     expect { issue(lines) }.to raise_error(ServiceError::Conflict)
-    expect(PurchaseOrder.count).to eq 1
+
+    expect(issue(lines, known_order_ids: [ first.id ]).sole.sequence).to eq 2
+    expect { issue(lines, known_order_ids: [ first.id ]) }.to raise_error(ServiceError::Conflict)
+    expect(PurchaseOrder.pluck(:sequence)).to contain_exactly(1, 2)
   end
 
   it "別の店舗の商品・無効な仕入先の商品は、見つからない扱いにする" do

@@ -9,7 +9,7 @@ RSpec.describe PurchaseOrders::Cancel do
   it "取り消すと、同じ仕入先へ同じ日に出し直せる。二度押ししても同じ結果を返す" do
     expect(cancel).to be_cancelled
     expect(cancel).to be_cancelled
-    expect(create(:purchase_order, :issued, order.slice(:store, :supplier, :business_date))).to be_persisted
+    expect(create(:purchase_order, :issued, sequence: 2, **order.slice(:store, :supplier, :business_date).symbolize_keys)).to be_persisted
   end
 
   it "仕分けを始めた発注書・受け取り済みの発注書は取り消せない" do

@@ -449,7 +449,9 @@ CREATE TABLE public.purchase_orders (
     lock_version integer DEFAULT 0 NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    sequence integer DEFAULT 1 NOT NULL,
     CONSTRAINT purchase_orders_delivery_after_business_date CHECK ((delivery_date > business_date)),
+    CONSTRAINT purchase_orders_sequence_positive CHECK ((sequence > 0)),
     CONSTRAINT purchase_orders_status_values CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('issued'::character varying)::text, ('received'::character varying)::text, ('cancelled'::character varying)::text])))
 );
 
@@ -1182,6 +1184,13 @@ CREATE UNIQUE INDEX idx_on_purchase_order_line_id_stock_location_item_i_8900e6e3
 
 
 --
+-- Name: idx_on_supplier_id_business_date_sequence_207396f3cb; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_on_supplier_id_business_date_sequence_207396f3cb ON public.purchase_orders USING btree (supplier_id, business_date, sequence);
+
+
+--
 -- Name: index_code_types_on_store_id_and_code; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1354,13 +1363,6 @@ CREATE UNIQUE INDEX index_purchase_order_allocations_on_store_id_and_id ON publi
 --
 
 CREATE UNIQUE INDEX index_purchase_order_lines_on_store_id_and_id ON public.purchase_order_lines USING btree (store_id, id);
-
-
---
--- Name: index_purchase_orders_on_one_per_day; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_purchase_orders_on_one_per_day ON public.purchase_orders USING btree (supplier_id, business_date) WHERE ((status)::text <> 'cancelled'::text);
 
 
 --
@@ -2047,6 +2049,7 @@ ALTER TABLE ONLY public.sessions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000027'),
 ('20261225000026'),
 ('20261225000025'),
 ('20261225000024'),

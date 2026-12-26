@@ -27,13 +27,12 @@ RSpec.describe PurchaseOrder, type: :model do
     expect(build(:purchase_order, :issued)).to be_valid
   end
 
-  it "同じ仕入先・同じ業務日付の2枚目は両方で弾く。1枚目を取り消せば作れる" do
+  it "同じ仕入先・同じ業務日付で、同じ番号の発注書は両方で弾く。2枚目なら作れる" do
     duplicate = build(:purchase_order, order.slice(:store, :supplier, :business_date))
+    expect(error_kinds(duplicate, :sequence)).to include(:taken)
 
-    expect(error_kinds(duplicate, :business_date)).to include(:taken)
-    order.update!(status: "cancelled")
-    expect(duplicate.tap(&:save!)).to be_persisted
-    expect { order.update_column(:status, "draft") }.to raise_error(ActiveRecord::RecordNotUnique)
+    duplicate.update!(sequence: 2)
+    expect { duplicate.update_column(:sequence, 1) }.to raise_error(ActiveRecord::RecordNotUnique)
   end
 
   it "別の店舗の仕入先を指すと、DB の複合外部キーで弾く" do
