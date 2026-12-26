@@ -13,6 +13,7 @@ class Staff < ApplicationRecord
 
   validates :name, presence: true, length: { maximum: 50 }, uniqueness: { scope: :store_id }
   validates :name_kana, presence: true, length: { maximum: 100 }
+  validates :password, length: { minimum: 8 }, allow_nil: true
   validates :pin, format: { with: PIN_FORMAT }, allow_nil: true
   validates :active, inclusion: { in: [ true, false ] }
 
