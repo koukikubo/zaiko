@@ -11,6 +11,19 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
+-- Name: forbid_audit_change(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.forbid_audit_change() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  RAISE EXCEPTION 'audit_events is append-only';
+END
+$$;
+
+
+--
 -- Name: forbid_ledger_change(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -37,6 +50,45 @@ CREATE TABLE public.ar_internal_metadata (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
+
+
+--
+-- Name: audit_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.audit_events (
+    id bigint NOT NULL,
+    store_id bigint NOT NULL,
+    event character varying(50) NOT NULL,
+    subject_type character varying(50),
+    subject_id bigint,
+    business_date date,
+    staff_id bigint,
+    login_staff_id bigint,
+    device_id bigint,
+    changed_values jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT audit_events_subject_complete CHECK (((subject_type IS NULL) = (subject_id IS NULL)))
+);
+
+
+--
+-- Name: audit_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.audit_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: audit_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.audit_events_id_seq OWNED BY public.audit_events.id;
 
 
 --
@@ -851,6 +903,13 @@ ALTER SEQUENCE public.suppliers_id_seq OWNED BY public.suppliers.id;
 
 
 --
+-- Name: audit_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_events ALTER COLUMN id SET DEFAULT nextval('public.audit_events_id_seq'::regclass);
+
+
+--
 -- Name: code_types id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -996,6 +1055,14 @@ ALTER TABLE ONLY public.suppliers ALTER COLUMN id SET DEFAULT nextval('public.su
 
 ALTER TABLE ONLY public.ar_internal_metadata
     ADD CONSTRAINT ar_internal_metadata_pkey PRIMARY KEY (key);
+
+
+--
+-- Name: audit_events audit_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_events
+    ADD CONSTRAINT audit_events_pkey PRIMARY KEY (id);
 
 
 --
@@ -1192,6 +1259,27 @@ CREATE UNIQUE INDEX idx_on_purchase_order_line_id_stock_location_item_i_8900e6e3
 --
 
 CREATE UNIQUE INDEX idx_on_supplier_id_business_date_sequence_207396f3cb ON public.purchase_orders USING btree (supplier_id, business_date, sequence);
+
+
+--
+-- Name: index_audit_events_on_store_id_and_business_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_audit_events_on_store_id_and_business_date ON public.audit_events USING btree (store_id, business_date) WHERE (business_date IS NOT NULL);
+
+
+--
+-- Name: index_audit_events_on_store_id_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_audit_events_on_store_id_and_created_at ON public.audit_events USING btree (store_id, created_at);
+
+
+--
+-- Name: index_audit_events_on_subject_type_and_subject_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_audit_events_on_subject_type_and_subject_id ON public.audit_events USING btree (subject_type, subject_id);
 
 
 --
@@ -1552,10 +1640,25 @@ CREATE UNIQUE INDEX index_suppliers_on_store_id_and_name ON public.suppliers USI
 
 
 --
+-- Name: audit_events audit_events_append_only; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_events_append_only BEFORE DELETE OR UPDATE ON public.audit_events FOR EACH ROW EXECUTE FUNCTION public.forbid_audit_change();
+
+
+--
 -- Name: inventory_ledger_entries inventory_ledger_entries_append_only; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER inventory_ledger_entries_append_only BEFORE DELETE OR UPDATE ON public.inventory_ledger_entries FOR EACH ROW EXECUTE FUNCTION public.forbid_ledger_change();
+
+
+--
+-- Name: audit_events fk_audit_events_login_staff; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_events
+    ADD CONSTRAINT fk_audit_events_login_staff FOREIGN KEY (store_id, login_staff_id) REFERENCES public.staffs(store_id, id) ON DELETE RESTRICT;
 
 
 --
@@ -1564,6 +1667,14 @@ CREATE TRIGGER inventory_ledger_entries_append_only BEFORE DELETE OR UPDATE ON p
 
 ALTER TABLE ONLY public.code_values
     ADD CONSTRAINT fk_rails_01682041cf FOREIGN KEY (store_id, parent_id) REFERENCES public.code_values(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: audit_events fk_rails_03d92c2cc0; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_events
+    ADD CONSTRAINT fk_rails_03d92c2cc0 FOREIGN KEY (store_id, staff_id) REFERENCES public.staffs(store_id, id) ON DELETE RESTRICT;
 
 
 --
@@ -1612,6 +1723,14 @@ ALTER TABLE ONLY public.inventory_ledger_entries
 
 ALTER TABLE ONLY public.supplier_items
     ADD CONSTRAINT fk_rails_124830f13c FOREIGN KEY (store_id, price_updated_by_staff_id) REFERENCES public.staffs(store_id, id) ON DELETE RESTRICT;
+
+
+--
+-- Name: audit_events fk_rails_2a9960843a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_events
+    ADD CONSTRAINT fk_rails_2a9960843a FOREIGN KEY (store_id, device_id) REFERENCES public.devices(store_id, id) ON DELETE RESTRICT;
 
 
 --
@@ -1879,6 +1998,14 @@ ALTER TABLE ONLY public.inventory_ledger_entries
 
 
 --
+-- Name: audit_events fk_rails_aae9922049; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_events
+    ADD CONSTRAINT fk_rails_aae9922049 FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: code_values fk_rails_b2fb88fc11; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2061,6 +2188,7 @@ ALTER TABLE ONLY public.sessions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000030'),
 ('20261225000029'),
 ('20261225000028'),
 ('20261225000027'),
