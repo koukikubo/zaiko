@@ -5,11 +5,11 @@
 # 設定を変えた後でも古い記録を保存できるよう、変えた値だけを調べる。
 class DecimalPlacesValidator < ActiveModel::EachValidator
   def validate_each(record, attribute, value)
-    return if value.nil? || !record.will_save_change_to_attribute?(attribute)
+    entered = BigDecimal(record.read_attribute_before_type_cast(attribute).to_s, exception: false)
+    return if value.nil? || entered.nil? || entered == record.attribute_in_database(attribute)
 
     limit = options[:with]
     limit = limit.call(record)&.quantity_places if limit.respond_to?(:call)
-    entered = BigDecimal(record.read_attribute_before_type_cast(attribute).to_s, exception: false)
-    record.errors.add(attribute, :too_many_decimals, count: limit) if limit && entered && entered.scale > limit
+    record.errors.add(attribute, :too_many_decimals, count: limit) if limit && entered.scale > limit
   end
 end

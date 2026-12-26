@@ -31,6 +31,12 @@ RSpec.describe DecimalPlacesValidator do
     expect([ errors_for("1"), errors_for("1.5") ]).to eq [ [], [ :too_many_decimals ] ]
   end
 
+  it "丸めると保存済みの値と同じになる入力も、桁が多ければ弾く" do
+    placement.update!(par_quantity: "1.23")
+
+    expect(errors_for("1.2301")).to eq [ :too_many_decimals ]
+  end
+
   it "設定を後から変えても、数を変えなければ保存できる" do
     placement.update!(par_quantity: "1.25")
     unit.update!(decimal_places: 0)
