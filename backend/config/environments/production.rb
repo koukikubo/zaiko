@@ -35,7 +35,7 @@ Rails.application.configure do
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")
 
   # Prevent health checks from clogging up the logs.
-  config.silence_healthcheck_path = "/up"
+  config.silence_healthcheck_path = "/api/v1/health"
 
   # Don't log any deprecations.
   config.active_support.report_deprecations = false
@@ -56,12 +56,9 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  #
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # 受け付けるホスト名を固定する（脅威モデル P4）。書き忘れたまま動かないよう、APP_HOSTS がなければ起動しない
+  # （空の一覧だと、Rails はすべてのホスト名を受け付けてしまう）。
+  # 生存確認は、ロードバランサーが IP アドレスで呼ぶので除く
+  config.hosts = ENV.fetch("APP_HOSTS", "").split(",").map(&:strip).compact_blank.presence || raise("APP_HOSTS を設定してください")
+  config.host_authorization = { exclude: ->(request) { request.path == "/api/v1/health" } }
 end
