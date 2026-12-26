@@ -21,7 +21,7 @@ module Reports
 
     def to_pdf
       sections = places.map do |place|
-        rows = place.lines.map { [ it.item, Pdf.number(it.quantity), it.unit, it.supplier, "" ] }
+        rows = place.lines.map { [ it.from_unchecked ? "#{it.item}（未確認）" : it.item, Pdf.number(it.quantity), it.unit, it.supplier, "" ] }
         Pdf::Section.new(heading: place.name, columns: %w[商品 数 単位 仕入先 確認], rows:, widths: [ 5, 1.5, 1.5, 3, 1 ])
       end
       empty = [ "この日に届く予定の物はありません。" ] if sections.empty?
