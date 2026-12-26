@@ -38,4 +38,20 @@ RSpec.describe Staff, type: :model do
 
     expect { staff.store.delete }.to raise_error(ActiveRecord::InvalidForeignKey)
   end
+
+  it "PIN は数字 4〜6 桁だけ。bcrypt で保存し、未設定でもよい" do
+    [ "123", "1234567", "12a4" ].each { expect(error_kinds(build(:staff, pin: it), :pin)).to include(:invalid) }
+    staff = create(:staff, pin: "0123")
+
+    expect(staff.pin_digest).not_to include("0123")
+    expect(staff.authenticate_pin("0123")).to eq staff
+    expect(create(:staff).pin_digest).to be_nil
+  end
+
+  it "PIN とパスワードをログに出さない" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+
+    expect(filter.filter("pin" => "0123", "password" => "x", "pin_digest" => "y").values.uniq).to eq [ "[FILTERED]" ]
+    expect(filter.filter("shipping" => "ok")).to eq("shipping" => "ok")
+  end
 end

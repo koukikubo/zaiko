@@ -544,6 +544,10 @@ CREATE TABLE public.staffs (
     lock_version integer DEFAULT 0 NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    pin_digest character varying,
+    failed_attempts integer DEFAULT 0 NOT NULL,
+    locked_until timestamp(6) without time zone,
+    CONSTRAINT staffs_failed_attempts_non_negative CHECK ((failed_attempts >= 0)),
     CONSTRAINT staffs_role_values CHECK (((role)::text = ANY (ARRAY[('manager'::character varying)::text, ('staff'::character varying)::text])))
 );
 
@@ -1849,6 +1853,7 @@ ALTER TABLE ONLY public.receipt_lines
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000024'),
 ('20261225000023'),
 ('20261225000022'),
 ('20261225000021'),
