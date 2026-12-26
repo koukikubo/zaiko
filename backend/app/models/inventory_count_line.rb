@@ -8,6 +8,7 @@ class InventoryCountLine < ApplicationRecord
   validates :stock_location_item_id, uniqueness: { scope: :inventory_count_id }
   validates :book_quantity, numericality: { greater_than: -10**9, less_than: 10**9 }
   validates :counted_quantity, numericality: { greater_than_or_equal_to: 0, less_than: 10**9 }, allow_nil: true
+  validates :counted_quantity, decimal_places: -> { it.stock_location_item&.item&.base_unit }
   validate :item_must_be_in_counted_location
 
   # 残り − 帳簿。数えていなければ nil。昼に補充を受けた場所ではプラスにもなる

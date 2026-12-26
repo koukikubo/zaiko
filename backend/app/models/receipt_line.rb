@@ -10,6 +10,7 @@ class ReceiptLine < ApplicationRecord
   validates :purchase_order_allocation_id, uniqueness: true, allow_nil: true
   validates :planned_quantity, :received_quantity, numericality: { greater_than_or_equal_to: 0, less_than: 10**9 }
   validates :unit_price, numericality: { greater_than_or_equal_to: 0, less_than: 10**10 }
+  validates :received_quantity, decimal_places: -> { it.supplier_item&.item&.base_unit }, on: :update
   validates :diff_code, presence: true, if: -> { received_quantity != planned_quantity }
   validates :diff_code, code_value_type: CodeType::RECEIPT_DIFF
   validate if: -> { receipt && purchase_order_allocation } do

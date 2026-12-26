@@ -21,6 +21,7 @@ class InventoryLedgerEntry < ApplicationRecord
   validates :quantity, numericality: { other_than: 0, greater_than: -10**9, less_than: 10**9 }
   validates :quantity, numericality: { greater_than: 0 }, if: -> { entry_type.in?(%w[receive transfer_in]) }
   validates :quantity, numericality: { less_than: 0 }, if: -> { entry_type.in?(%w[loss return transfer_out]) }
+  validates :quantity, decimal_places: -> { it.item&.base_unit }, if: -> { entry_type == "adjust" }
   validates :receipt_line, presence: true, if: -> { entry_type == "receive" }
   validates :inventory_count_line, presence: true, if: -> { entry_type == "nightly_count" }
   validates :reverses_entry, presence: true, if: -> { entry_type == "reversal" }

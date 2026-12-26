@@ -8,6 +8,7 @@ class PurchaseOrderLine < ApplicationRecord
 
   validates :supplier_item_id, uniqueness: { scope: :purchase_order_id }
   validates :quantity, :units_per_purchase_snapshot, numericality: { greater_than: 0, less_than: 10**9 }
+  validates :quantity, decimal_places: -> { it.supplier_item&.purchase_unit }
   validates :item_name_snapshot, presence: true, length: { maximum: 100 }
   validates :purchase_unit_name_snapshot, presence: true, length: { maximum: 50 }
   validates :unit_price_snapshot, numericality: { greater_than_or_equal_to: 0, less_than: 10**10 }
