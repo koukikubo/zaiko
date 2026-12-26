@@ -16,6 +16,12 @@ RSpec.describe "本番の設定" do
     expect(output.lines.last.chomp).to eq "[404, 403, 200]"
   end
 
+  it "DB には、環境変数で渡した先へ、暗号化してつなぐ" do
+    config = ActiveRecord::DatabaseConfigurations.new(ActiveSupport::ConfigurationFile.parse(Rails.root.join("config/database.yml")))
+                                                 .configs_for(env_name: "production").sole.configuration_hash
+    expect(config).to include(sslmode: "require", username: ENV.fetch("DB_USERNAME"), database: "zaiko_production")
+  end
+
   it "ホスト名を決めていなければ起動しない。空やカンマだけでも同じ" do
     [ nil, " , " ].each do |hosts|
       output, status = boot("APP_HOSTS" => hosts)
