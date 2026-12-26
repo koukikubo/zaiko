@@ -39,7 +39,7 @@ RSpec.describe PurchaseOrderProposal do
     let(:supplier_item) { create(:supplier_item, store:, item: placement.item, is_primary: true, units_per_purchase: 4) }
 
     def order(planned, **attributes)
-      purchase_order = create(:purchase_order, store:, supplier: supplier_item.supplier, business_date: today, **attributes)
+      purchase_order = create(:purchase_order, :issued, store:, supplier: supplier_item.supplier, business_date: today, **attributes)
       line = create(:purchase_order_line, store:, purchase_order:, supplier_item:)
       create(:purchase_order_allocation, store:, purchase_order_line: line, stock_location_item: placement,
                                          planned_quantity: planned)
@@ -54,9 +54,10 @@ RSpec.describe PurchaseOrderProposal do
       expect(proposal.lines).to be_empty
     end
 
-    it "取り消した発注書・前の日の発注書は差し引かない" do
+    it "下書き・取り消した発注書・前の日の発注書は差し引かない" do
       count(2)
       order(8, status: "cancelled")
+      order(8, status: "draft", sequence: 2)
       order(8, business_date: today - 1)
 
       expect(proposal.lines.sole.quantity).to eq 2
