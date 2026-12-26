@@ -9,6 +9,7 @@ RSpec.describe "POST /api/v1/staffs/:id/deactivate", type: :request do
   it "管理者がスタッフを無効にすると、その人は次の要求から 401" do
     sign_in(staff)
     cookie_values = [ Authentication::DEVICE_COOKIE, Authentication::SESSION_COOKIE ].index_with { cookies[it] }
+    expect(AuditLog).to receive(:write).with("staff_deactivated", hash_including(login_staff_id: manager.id, target_id: staff.id))
     deactivate(staff, by: manager)
     expect(response.status).to eq 204
 
