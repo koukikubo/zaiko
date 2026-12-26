@@ -22,9 +22,11 @@ RSpec.describe "本番の設定" do
     expect(config).to include(sslmode: "require", username: ENV.fetch("DB_USERNAME"), database: "zaiko_production")
   end
 
-  it "ホスト名を決めていなければ起動しない" do
-    output, status = boot("APP_HOSTS" => nil)
-    expect(status).not_to be_success
-    expect(output).to include("APP_HOSTS")
+  it "ホスト名を決めていなければ起動しない。空やカンマだけでも同じ" do
+    [ nil, " , " ].each do |hosts|
+      output, status = boot("APP_HOSTS" => hosts)
+      expect(status).not_to be_success
+      expect(output).to include("APP_HOSTS を設定してください")
+    end
   end
 end
