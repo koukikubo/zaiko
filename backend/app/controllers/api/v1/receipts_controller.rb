@@ -1,9 +1,12 @@
 module Api
   module V1
     # 朝の検品・仕分け（FR-18）。開く → 違う行だけ直す → 仕分完了
+    # 発注外の納品（FR-07）は、手入力の明細で作る（off_order）→ 仕分完了
     class ReceiptsController < BaseController
+      OFF_ORDER_KEYS = %i[supplier_item_id stock_location_item_id received_quantity unit_price].freeze
+
       access :session, :pending, :show, :shortage
-      access :operator, :create, :update, :complete
+      access :operator, :create, :update, :complete, :off_order, :replace_lines
 
       # 届く日を迎えて、仕分けが済んでいない発注書・検品
       def pending
@@ -43,6 +46,18 @@ module Api
         render_receipt(Receipts::Complete.call(receipt: with_sent_version(scope), staff: current_operator, now:))
       end
 
+      def off_order
+        supplier = current_store.suppliers.where(active: true).find(params.expect(:supplier_id))
+        receipt = Receipts::SaveOffOrder.create(store: current_store, supplier:, staff: current_operator, now:,
+                                                lines: expect_lines(*OFF_ORDER_KEYS), idempotency_key: params.expect(:idempotency_key))
+        render_receipt(receipt, status: :created)
+      end
+
+      def replace_lines
+        lines = expect_lines(*OFF_ORDER_KEYS)
+        render_receipt(Receipts::SaveOffOrder.replace(receipt: with_sent_version(scope), staff: current_operator, lines:))
+      end
+
       private
 
       def scope = Receipt.where(store: current_store)
@@ -59,9 +74,9 @@ module Api
                                                main_stock: line.stock_location.is_main_stock)
       end
 
-      def render_receipt(receipt)
+      def render_receipt(receipt, status: :ok)
         lines = receipt.lines.includes(:stock_location, supplier_item: { item: :base_unit }).order(:id).map { line_json(it) }
-        render json: { receipt: {
+        render status:, json: { receipt: {
           **receipt.slice(:id, :purchase_order_id, :business_date, :status, :completed_at, :lock_version).symbolize_keys,
           supplier: receipt.supplier.slice(:id, :name), lines:
         } }

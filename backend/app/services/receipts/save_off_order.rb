@@ -1,4 +1,4 @@
-# 発注にない納品（FR-07）の検品を、手入力の明細で作る。在庫に入るのは仕分完了（Receipts::Complete）のとき。
+# 発注にない納品（FR-07）の検品を、手入力の明細で作る・作り直す。在庫に入るのは仕分完了（Receipts::Complete）のとき。
 #
 # lines: [ { supplier_item_id:, stock_location_item_id:, received_quantity: 在庫単位,
 #            unit_price: 手入力の単価（マスタが 0 のときだけ使う） } ]
@@ -15,6 +15,21 @@ module Receipts
 
         receipt = Receipt.create!(store:, supplier:, idempotency_key:, business_date: BusinessDate.at(now, store:))
         receipt.tap { new(it, lines).create_lines }
+      end
+    end
+
+    # 明細をまるごと入れ替える。画面で開いた後に変わっていたら StaleObjectError を投げる
+    def self.replace(receipt:, staff:, lines:)
+      raise ServiceError::Forbidden unless staff.works_at?(receipt.store_id)
+
+      Receipt.transaction do
+        locked = Receipt.lock.find(receipt.id)
+        raise ServiceError::Conflict, "発注外の、仕分け中の検品だけ直せます" if locked.completed? || locked.purchase_order_id
+        raise ActiveRecord::StaleObjectError.new(receipt, "update") if locked.lock_version != receipt.lock_version
+
+        locked.lines.destroy_all
+        new(locked, lines).create_lines
+        locked.tap(&:touch) # 版も上がる
       end
     end
 

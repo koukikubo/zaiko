@@ -30,8 +30,10 @@ Rails.application.routes.draw do
         end
         resources :receipts, only: %i[show create update] do
           get :pending, on: :collection
+          post :off_order, on: :collection
           member do
             get :shortage
+            post :replace_lines
             post :complete
           end
         end

@@ -48,6 +48,8 @@ URL はすべて `/api/v1` から始まる。共通の決まりは [共通方針
 | `POST /purchase_orders/:id/cancel` | 入力担当 | 取り消す。取り消した人と日時（`cancelled_by`・`cancelled_at`）が残る。仕分けを始めた後は 409 |
 | `GET /receipts/pending` | 全員 | 仕分けが済んでいない納品 |
 | `POST /receipts` | 入力担当 | 仕分け画面を開く（`purchase_order_id`） |
+| `POST /receipts/off_order` | 入力担当 | 発注外の納品を作る（`supplier_id`、`idempotency_key` は画面が作る UUID、`lines: [{ supplier_item_id, stock_location_item_id, received_quantity, unit_price }]`）。在庫に入るのは仕分完了のとき |
+| `POST /receipts/:id/replace_lines` ★ | 入力担当 | 発注外の納品の明細をまるごと入れ替える。やめるときは、数を 0 にして仕分完了する |
 | `GET /receipts/:id` | 全員 | 明細つき |
 | `GET /receipts/:id/shortage` | 全員 | 不足のときの、場所ごとの数の案（`supplier_item_id`、`received_quantity` は届いた合計） |
 | `PATCH /receipts/:id` ★ | 入力担当 | 途中保存。`lines: [{ id, received_quantity, diff_code_id, unit_price }]`。予定と違えば理由が必須 |
