@@ -1,5 +1,8 @@
 # 発注書（FR-17）。仕入先ごとに作る。下書き → 発行済み → 受け取り済み。取り消しもある。
 class PurchaseOrder < ApplicationRecord
+  include AuditedSlip
+  AUDITED_STATUSES = %w[issued cancelled].freeze
+
   belongs_to :store
   belongs_to :supplier
   belongs_to :issued_by, class_name: "Staff", foreign_key: :issued_by_staff_id, optional: true, inverse_of: false

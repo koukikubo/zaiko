@@ -1,5 +1,8 @@
 # 検品・仕分け（FR-18）。発注書1枚につき1件。発注外の納品（FR-07）は発注書を持たない。
 class Receipt < ApplicationRecord
+  include AuditedSlip
+  AUDITED_STATUSES = %w[completed].freeze
+
   belongs_to :store
   belongs_to :purchase_order, optional: true
   belongs_to :supplier

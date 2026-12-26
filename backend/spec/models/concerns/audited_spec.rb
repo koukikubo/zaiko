@@ -8,7 +8,7 @@ RSpec.describe Audited do
 
   it "モデルを足したら、操作の記録に残すかを必ず決める" do
     Rails.application.eager_load!
-    # 伝票と台帳は、だれが・いつを自分で持つ。端末とログインは AuditLog で残す
+    # 伝票と台帳は AuditedSlip など、端末とログインは AuditLog で残す
     recorded_elsewhere = [ PurchaseOrder, PurchaseOrderLine, PurchaseOrderAllocation, Receipt, ReceiptLine, InventoryCount,
                            InventoryCountLine, InventoryLedgerEntry, Device, Session, AuditEvent ]
 
