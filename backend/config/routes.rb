@@ -37,6 +37,7 @@ Rails.application.routes.draw do
             post :complete
           end
         end
+        resources :stocks, only: :index
         resources :inventory_ledger_entries, only: :index do
           post :record_loss, on: :collection
           post :correct, on: :member

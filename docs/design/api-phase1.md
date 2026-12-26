@@ -54,6 +54,7 @@ URL はすべて `/api/v1` から始まる。共通の決まりは [共通方針
 | `GET /receipts/:id/shortage` | 全員 | 不足のときの、場所ごとの数の案（`supplier_item_id`、`received_quantity` は届いた合計） |
 | `PATCH /receipts/:id` ★ | 入力担当 | 途中保存。`lines: [{ id, received_quantity, diff_code_id, unit_price }]`。予定と違えば理由が必須 |
 | `POST /receipts/:id/complete` ★ | 入力担当 | 仕分完了。仕入を台帳に記録する |
+| `GET /stocks` | 全員 | 在庫照会。今の数・定数との過不足（`difference`。足りなければマイナス）・最後に数えた日時。`?item_id=`・`?stock_location_id=`・`?q=` で絞る |
 | `GET /inventory_ledger_entries` | 全員 | 受払台帳。`?item_id=`・`?stock_location_id=`・`?business_date=`・`?entry_type=loss` などで絞る |
 | `POST /inventory_ledger_entries/record_loss` | 入力担当 | ロスを登録する（`stock_location_item_id`、`quantity` は減った数、`reason_code_id`、`operation_id` は画面が作る UUID）。確かめることがあれば 422 `confirmation_required`（下の表） |
 | `POST /inventory_ledger_entries/:id/correct` | 管理者 | 訂正する（`correct_quantity`、`reason_code_id`）。同じ行は1回だけ |
