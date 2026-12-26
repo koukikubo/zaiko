@@ -14,6 +14,7 @@ module Staffs
 
         target = Staff.lock.find_by!(store_id: by.store_id, id: staff.id)
         raise ServiceError::Conflict, "自分自身は変えられない" if target == by
+        raise ActiveRecord::StaleObjectError.new(staff, "update") if target.lock_version != staff.lock_version
 
         yield target
         target
