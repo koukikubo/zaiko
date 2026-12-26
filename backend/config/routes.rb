@@ -25,6 +25,9 @@ Rails.application.routes.draw do
           post :confirm, on: :member
         end
         resource :purchase_order_proposal, only: :show
+        resources :purchase_orders, only: %i[index show] do
+          post :cancel, on: :member
+        end
         resources :login_staffs, only: :index
       end
     end

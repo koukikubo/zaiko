@@ -22,7 +22,7 @@ RSpec.describe "/api/v1/suppliers", type: :request do
   end
 
   it "一覧はページに分け、続きがあれば次のページの番号を返す" do
-    stub_const("Api::V1::MastersController::PAGE_SIZE", 1)
+    stub_const("Api::V1::BaseController::PAGE_SIZE", 1)
     first, second = %w[あ い].map { create(:supplier, store:, name_kana: it) }
     sign_in(manager)
 

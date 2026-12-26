@@ -6,7 +6,6 @@ module Api
     #   REFERENCES: 受け取る ID の探し先（別の店舗の ID を 404 にする）
     # 削除はない。使わなくなったら active を false にする。
     class MastersController < BaseController
-      PAGE_SIZE = 100
       REFERENCES = {}.freeze
 
       access :session, :index, :show
@@ -14,10 +13,7 @@ module Api
 
       def index
         records = params[:include_inactive] == "true" ? scope : scope.where(active: true)
-        page = params[:page].to_i.clamp(1, 10_000)
-        found = records.offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE + 1).to_a
-        render json: { controller_name => found.first(PAGE_SIZE).map { to_json_hash(it) },
-                       next_page: (page + 1 if found.size > PAGE_SIZE) }
+        render_page(controller_name, records) { to_json_hash(it) }
       end
 
       def show = render_record(scope.find(params[:id]))
