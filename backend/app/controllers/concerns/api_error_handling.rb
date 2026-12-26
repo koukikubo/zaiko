@@ -20,7 +20,7 @@ module ApiErrorHandling
   }.freeze
 
   included do
-    rescue_from(ActionController::ParameterMissing) { render_error(400, :bad_request) }
+    rescue_from(ActionController::ParameterMissing, ActionController::BadRequest) { render_error(400, :bad_request) }
     rescue_from(ActionController::TooManyRequests) { render_error(429, :rate_limited) }
     rescue_from(ServiceError::Forbidden) { render_error(403, :forbidden) }
     rescue_from(ActiveRecord::RecordNotFound) { render_error(404, :not_found) }

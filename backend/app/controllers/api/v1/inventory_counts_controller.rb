@@ -3,7 +3,7 @@ module Api
     # 夜の在庫チェック（FR-17）。始める → 途中保存 → 確定。業務日付と記録者はサーバーで決める
     class InventoryCountsController < BaseController
       access :session, :index, :show
-      access :operator, :create
+      access :operator, :create, :update, :confirm
 
       # 今日の在庫チェック。保管場所ごとの進み具合を見る
       def index
@@ -17,6 +17,15 @@ module Api
       def create
         stock_location = current_store.stock_locations.where(active: true).find(params.expect(:stock_location_id))
         render_count(InventoryCounts::Start.call(stock_location:, staff: current_operator, now:))
+      end
+
+      def update
+        lines = expect_lines(:id, :counted_quantity)
+        render_count(InventoryCounts::SaveDraft.call(inventory_count: with_sent_version(scope), staff: current_operator, lines:))
+      end
+
+      def confirm
+        render_count(InventoryCounts::Confirm.call(inventory_count: with_sent_version(scope), staff: current_operator, now:))
       end
 
       private
