@@ -17,7 +17,10 @@ RSpec.describe "/api/v1/purchase_orders", type: :request do
 
   it "発注書を取り消す。別の店舗のものは 404" do
     post("/api/v1/purchase_orders/#{order.id}/cancel", headers:)
-    expect(response.parsed_body["purchase_order"]).to include("id" => order.id, "status" => "cancelled")
+    expect(response.parsed_body["purchase_order"]).to include(
+      "id" => order.id, "status" => "cancelled", "cancelled_at" => be_present,
+      "cancelled_by" => { "id" => order.reload.cancelled_by_staff_id, "name" => order.cancelled_by.name }
+    )
 
     post("/api/v1/purchase_orders/#{create(:purchase_order, :issued).id}/cancel", headers:)
     expect(response.status).to eq 404

@@ -10,7 +10,7 @@ module Api
 
       # 新しい順。status で絞れる（例: 届くのを待っている発注は issued）
       def index
-        orders = scope.preload(:supplier).order(business_date: :desc, id: :desc)
+        orders = scope.preload(:supplier, :cancelled_by).order(business_date: :desc, id: :desc)
         orders = orders.where(status: params[:status].to_s) if params[:status].present?
         render_page(:purchase_orders, orders) { summary(it) }
       end
@@ -23,7 +23,7 @@ module Api
         render status: :created, json: { purchase_orders: orders.map { summary(it) } }
       end
 
-      def cancel = render_order(PurchaseOrders::Cancel.call(purchase_order: scope.find(params[:id]), staff: current_operator))
+      def cancel = render_order(PurchaseOrders::Cancel.call(purchase_order: scope.find(params[:id]), staff: current_operator, now:))
 
       private
 
@@ -37,7 +37,8 @@ module Api
       end
 
       def summary(order)
-        order.slice(:id, :business_date, :sequence, :delivery_date, :status, :issued_at).merge(supplier: order.supplier.slice(:id, :name))
+        order.slice(:id, :business_date, :sequence, :delivery_date, :status, :issued_at, :cancelled_at)
+             .merge(supplier: order.supplier.slice(:id, :name), cancelled_by: order.cancelled_by&.slice(:id, :name))
       end
 
       def render_order(order)
