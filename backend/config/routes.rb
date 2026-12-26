@@ -31,6 +31,7 @@ Rails.application.routes.draw do
             post :cancel
           end
         end
+        resource :sorting_sheet, only: :show
         resources :receipts, only: %i[show create update] do
           get :pending, on: :collection
           post :off_order, on: :collection

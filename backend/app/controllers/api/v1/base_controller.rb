@@ -30,6 +30,13 @@ module Api
       # 数でない値（NaN・Infinity も）は nil
       def parse_decimal(text) = BigDecimal(text.to_s, exception: false)&.then { it if it.finite? }
 
+      # 日付（2026-12-16 の形）。まちがっていれば 400
+      def sent_date(key)
+        Date.strptime(params.expect(key).to_s, "%Y-%m-%d")
+      rescue Date::Error
+        raise ActionController::BadRequest
+      end
+
       # 一覧を PAGE_SIZE 件ずつ返す。1件多く読み、続きがあるかを見る
       def render_page(key, records, &to_json)
         page = params[:page].to_i.clamp(1, 10_000)
