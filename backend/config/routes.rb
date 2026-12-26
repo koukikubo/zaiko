@@ -1,17 +1,17 @@
 Rails.application.routes.draw do
     namespace :api do
       namespace :v1 do
+        # マスタは削除しない。使わなくなったら無効にする
+        masters = %i[index show create update]
         get "health", to: "health#show"
         resource :session, only: %i[show create destroy]
         resource :operator, only: %i[update destroy] do
           put :pin, action: :set_pin
         end
         resources :devices, only: %i[index create destroy]
-        resources :staffs, only: [] do
-          post :deactivate, on: :member
+        resources :staffs, only: masters do
+          member { %i[change_role reset_password deactivate reactivate].each { post it } }
         end
-        # マスタは削除しない。使わなくなったら無効にする
-        masters = %i[index show create update]
         resource :store, only: %i[show update]
         resources :suppliers, only: masters
         resources :code_types, only: masters do
