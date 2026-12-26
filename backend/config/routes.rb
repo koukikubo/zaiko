@@ -18,6 +18,9 @@ Rails.application.routes.draw do
           resources :code_values, only: masters
         end
         resources :stock_locations, :item_categories, :items, :stock_location_items, only: masters
+        resources :supplier_items, only: masters do
+          post :make_primary, on: :member
+        end
         resources :login_staffs, only: :index
       end
     end
