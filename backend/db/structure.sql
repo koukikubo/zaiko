@@ -495,7 +495,8 @@ CREATE TABLE public.receipt_lines (
     unit_price numeric(12,2) NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT receipt_lines_diff_needs_reason CHECK (((received_quantity = planned_quantity) OR (diff_code_id IS NOT NULL))),
+    CONSTRAINT receipt_lines_diff_needs_reason CHECK (((purchase_order_allocation_id IS NULL) OR (received_quantity = planned_quantity) OR (diff_code_id IS NOT NULL))),
+    CONSTRAINT receipt_lines_no_plan_without_order CHECK (((purchase_order_allocation_id IS NOT NULL) OR (planned_quantity = (0)::numeric))),
     CONSTRAINT receipt_lines_received_quantity_non_negative CHECK ((received_quantity >= (0)::numeric))
 );
 
@@ -2060,6 +2061,7 @@ ALTER TABLE ONLY public.sessions
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225000029'),
 ('20261225000028'),
 ('20261225000027'),
 ('20261225000026'),

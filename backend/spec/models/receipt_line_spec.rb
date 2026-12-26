@@ -10,6 +10,20 @@ RSpec.describe ReceiptLine, type: :model do
     expect { line.update_column(:received_quantity, 23) }.to raise_error(ActiveRecord::CheckViolation)
   end
 
+  it "発注外の納品の行は、予定を持てない代わりに理由が要らない。細かすぎる数は作るときから弾く" do
+    placement = create(:stock_location_item)
+    receipt = create(:receipt, store: placement.store, purchase_order: nil)
+    supplier_item = create(:supplier_item, store: placement.store, item: placement.item, supplier: receipt.supplier)
+    line = build(:receipt_line, store: placement.store, receipt:, purchase_order_allocation: nil, supplier_item:,
+                                stock_location: placement.stock_location, planned_quantity: 0, received_quantity: 3)
+    expect(line.tap(&:save!)).to be_persisted
+
+    supplier_item.item.base_unit.update!(decimal_places: 0)
+    expect(error_kinds(line.dup.tap { it.received_quantity = "0.5" }, :received_quantity)).to include(:too_many_decimals)
+    expect(error_kinds(line.tap { it.planned_quantity = 3 }, :planned_quantity)).to include(:equal_to)
+    expect { line.update_column(:planned_quantity, 3) }.to raise_error(ActiveRecord::CheckViolation)
+  end
+
   it "理由は「検品の差異区分」の選択肢だけ" do
     line.received_quantity = 0
 
