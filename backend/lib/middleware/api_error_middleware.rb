@@ -21,6 +21,11 @@ class ApiErrorMiddleware
     end
 
     [ status, headers, body ]
+  rescue ActionDispatch::Http::Parameters::ParseError
+    raise unless api_request?(env)
+
+    # 壊れた JSON は、コントローラーに届く前に例外になる
+    error_response(status: 400, code: "bad_request", message: "リクエストの形が正しくありません。")
   rescue StandardError => exception
     raise unless api_request?(env)
 
