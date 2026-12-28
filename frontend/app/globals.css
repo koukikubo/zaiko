@@ -17,6 +17,11 @@
   --color-header: #e8ecf2;
   --color-header-line: #c9d0db;
   --color-danger: #b3412f;
+  --color-success: #2e7350;
+  --color-success-bg: #e8f1ea;
+  --color-warn: #96500f;
+  --color-side: #f3f1ec;
+  --color-selected: #ebeff6;
 }
 
 @layer base {
