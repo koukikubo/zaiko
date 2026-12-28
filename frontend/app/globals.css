@@ -1,0 +1,31 @@
+/* 探す場所を決めておく。全体を探すと .next の変化まで拾い、開発中に再読み込みが止まらなくなる */
+@import "tailwindcss" source(none);
+@source "../app";
+@source "../components";
+@source "../features";
+
+/* 要件 8.1⑤・カンプの色と文字 */
+@theme {
+  --font-sans: "Noto Sans JP Variable", sans-serif;
+  --color-paper: #fbfaf7;
+  --color-ink: #2b2b2b;
+  --color-sub: #55524d;
+  --color-muted: #6b675f;
+  --color-line: #d9d5cc;
+  --color-primary: #34548a;
+  --color-primary-dark: #263f69;
+  --color-header: #e8ecf2;
+  --color-header-line: #c9d0db;
+  --color-danger: #b3412f;
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-base leading-[1.7] text-ink;
+  }
+  :focus-visible {
+    outline: 4px solid #000;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px #ffc700;
+  }
+}
