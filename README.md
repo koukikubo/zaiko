@@ -76,7 +76,7 @@
    docker compose run --rm app bin/rails db:seed
    ```
 
-4. 起動する（API が http://localhost:3000 で動く）
+4. 起動する（画面が http://localhost:3001 、API が http://localhost:3000 で動く）
 
    ```bash
    docker compose up
