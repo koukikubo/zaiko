@@ -25,6 +25,8 @@ services:
     ports:
       - "3000:3000"
     environment:
+      # 画面のプロキシ（web）からは app という名前で届く。開発環境でだけ許可する
+      RAILS_DEVELOPMENT_HOSTS: app
       DB_HOST: db
       DB_PORT: 5432
       DB_USERNAME: ${DB_USERNAME:-zaiko}
@@ -35,5 +37,23 @@ services:
       db:
         condition: service_healthy
 
+  # 画面と専用プロキシ（BFF）。ブラウザはここだけにつなぐ
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./frontend:/app
+      - web_node_modules:/app/node_modules
+      - web_next:/app/.next
+    ports:
+      - "3001:3001"
+    environment:
+      RAILS_API_URL: http://app:3000
+    depends_on:
+      - app
+
 volumes:
   postgres_data:
+  web_node_modules:
+  web_next:

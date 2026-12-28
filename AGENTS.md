@@ -21,7 +21,7 @@
 
 - **バックエンドAPIの実装は Claude Code が行う。** 開発者本人は方針の判断とマージを行う。
 - **レビューは Codex が行う。** 指摘は PR 上で受け、Claude Code が直す。
-- フロントエンドは、バックエンドの第1段が終わるまで手を付けない。
+- フロントエンド（`frontend/`、Next.js）の実装も Claude Code が行う。見た目はデザインカンプ（https://claude.ai/artifact/HjTRvGQyd7CM8qngMMz4Jy ）と要件 8.1⑤ に合わせる。
 
 ## ブランチと PR
 
