@@ -1,0 +1,4 @@
+packages: []
+# インストール時のスクリプトは、要るものだけ許可する
+allowBuilds:
+  "unrs-resolver@1.13.0": true
