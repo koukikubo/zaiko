@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 
 // 今ある画面だけを出す。画面ができたら足す
 const groups = [
-  { title: "見る", links: [["/", "ホーム"]] },
-  { title: "毎日の作業", links: [["/receiving", "朝の検品"], ["/sorting", "仕分け表"], ["/night", "夜の在庫チェック・発注"]] },
+  { title: "見る", links: [["/", "ホーム"], ["/stocks", "在庫照会"], ["/ledger", "在庫の出入り"], ["/proof-list", "伝票プルーフリスト"]] },
+  { title: "毎日の作業", links: [["/receiving", "朝の検品"], ["/sorting", "仕分け表"], ["/night", "夜の在庫チェック・発注"], ["/losses", "ロス登録"]] },
   { title: "設定", links: [["/masters", "マスタ"], ["/staff", "スタッフ・権限"], ["/pin", "自分のPIN"]] },
 ] as const;
 

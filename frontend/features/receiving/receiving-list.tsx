@@ -25,7 +25,10 @@ export function ReceivingList() {
   return (
     <>
       <PageTitle group="毎日の作業" note={`残り ${count} 件`} title="朝の検品">
-        <ButtonLink variant="outline" href="/sorting">仕分け表を見る</ButtonLink>
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink variant="outline" href="/receiving/off-order">発注にない納品を入れる</ButtonLink>
+          <ButtonLink variant="outline" href="/sorting">仕分け表を見る</ButtonLink>
+        </div>
       </PageTitle>
       <ErrorNotice error={actionError} onReload={reload} />
       {count === 0 ? <p className="text-success">仕分けを待っている納品はありません。夜の在庫チェックに進めます。</p> : (
